@@ -1,0 +1,18 @@
+{
+  "name": "pit-stop",
+  "version": "1.0.0",
+  "private": true,
+  "main": "pitstop.js",
+  "scripts": {
+    "start": "node --env-file=.env pitstop.js",
+    "dev": "node --watch --env-file=.env pitstop.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.7.0",
+    "razorpay": "^2.9.4"
+  }
+}
+
