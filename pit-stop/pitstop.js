@@ -40,6 +40,18 @@ const rl = {}; const limit = (q, s, n) => { const k = q.ip, t = Date.now(); rl[k
 
 app.post('/api/auth/register', limit, w(async (q, s) => { const { name, email, password } = q.body; if (!name || !/^\S+@\S+\.\S+$/.test(email || '') || (password || '').length < 8) throw bad('Name, valid email and 8+ character password required'); if (await User.findOne({ email })) throw bad('Email already registered', 409); const u = await User.create({ name, email, password: await bcrypt.hash(password, 12) }); s.json({ token: sign(u), user: pub(u) }); }));
 app.post('/api/auth/login', limit, w(async (q, s) => { const u = await User.findOne({ email: String(q.body.email || '').toLowerCase() }); if (!u || !(await bcrypt.compare(q.body.password || '', u.password))) throw bad('Wrong email or password', 401); s.json({ token: sign(u), user: pub(u) }); }));
+app.post('/api/auth/google', limit, w(async (q, s) => {
+  if (!E.GOOGLE_CLIENT_ID) throw bad('Google login not configured', 503);
+  const cred = String(q.body.credential || '');
+  if (!cred) throw bad('Missing Google credential');
+  const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred));
+  const g = await r.json().catch(() => ({}));
+  if (!r.ok || g.aud !== E.GOOGLE_CLIENT_ID || (g.email_verified !== true && g.email_verified !== 'true') || !g.email) throw bad('Google verification failed', 401);
+  const email = String(g.email).toLowerCase();
+  let u = await User.findOne({ email });
+  if (!u) u = await User.create({ name: String(g.name || email.split('@')[0]).slice(0, 80), email, password: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 12) });
+  s.json({ token: sign(u), user: pub(u) });
+}));
 app.post('/api/auth/forgot', limit, w(async (q, s) => { const u = await User.findOne({ email: String(q.body.email || '').toLowerCase() }); if (u) { const t = crypto.randomBytes(32).toString('hex'); u.resetHash = crypto.createHash('sha256').update(t).digest('hex'); u.resetExp = Date.now() + 36e5; await u.save(); console.log('[reset link] /#/reset/' + t); /* TODO: email it */ } s.json({ ok: 1 }); }));
 app.post('/api/auth/reset', limit, w(async (q, s) => { if ((q.body.password || '').length < 8) throw bad('8+ characters please'); const u = await User.findOne({ resetHash: crypto.createHash('sha256').update(q.body.token || '').digest('hex'), resetExp: { $gt: Date.now() } }); if (!u) throw bad('Link invalid or expired'); u.password = await bcrypt.hash(q.body.password, 12); u.resetHash = u.resetExp = undefined; await u.save(); s.json({ ok: 1 }); }));
 app.get('/api/me', auth, w(async (q, s) => s.json(pub(await User.findById(q.u.id)))));
@@ -137,7 +149,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 18px;padding:40px 5vw;border-top:1px
 .adm-track{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:none}.adm-track input{width:130px;flex:1 1 110px}
 .adm-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#1a1a1a;color:#ccc}.adm-pill.low{background:rgba(225,6,0,.18);color:#ff6b6b}
 .adm-cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-width:none;align-items:end}
-@media(max-width:760px){header{padding:12px 4vw;gap:10px 16px}nav{margin:0;width:100%;gap:10px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}.space{height:min(76vh,560px);min-height:420px}.title{left:4vw;bottom:76px;font-size:clamp(30px,9vw,48px)}.hero-cta{left:4vw;right:4vw;bottom:20px}}
+@media(max-width:760px){header{padding:12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}nav{margin:0 0 0 auto;width:auto;gap:10px 12px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}.space{height:min(76vh,560px);min-height:420px}.title{left:4vw;bottom:76px;font-size:clamp(30px,9vw,48px)}.hero-cta{left:4vw;right:4vw;bottom:20px}}
 @media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:14px}.pg-grid{gap:1rem}.pg-card{padding:12px}.btn{padding:10px 18px;font-size:14px}}
 @media(max-width:350px){.grid{grid-template-columns:1fr}}
 .space{position:relative;width:100%;height:calc(100vh - 61px);min-height:520px;overflow:hidden;background:#fff;color:#111;font-family:Archivo,sans-serif}
@@ -173,6 +185,10 @@ footer{display:flex;flex-wrap:wrap;gap:12px 18px;padding:40px 5vw;border-top:1px
 .ab-care .ab-h{margin:0 auto 2.5rem}
 .ab-care ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem 2.5rem;text-align:center}
 .ab-care li{padding:1.5rem 0;border-top:2px solid var(--red);font-size:1.08rem;line-height:1.5}
+.ab-about{background:#0b0b0b;color:#f5f5f5;padding:clamp(3.5rem,7vw,5.5rem) clamp(1.25rem,6vw,4rem);text-align:center;border-top:1px solid #222}
+.ab-about-in{max-width:700px;margin:0 auto}
+.ab-about h3{font-size:clamp(2.2rem,4.5vw,3.8rem);font-weight:900;text-transform:uppercase;margin:0 0 1.4rem;color:#fff}
+.ab-about p{margin:0;font-size:1.08rem;line-height:1.75;color:#d6d0c8}
 @media (max-width:899px){.ab-intro{grid-template-columns:1fr;gap:2rem}.ab-scales li{grid-template-columns:4.6rem 1fr;gap:.4rem 1rem}.ab-sc{font-size:2rem}.ab-scales li>div:nth-child(3){grid-column:1/-1}.ab-crit li{grid-template-columns:1fr;gap:.3rem}.ab-care ul{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.ab *{transition:none!important}}
 .ps-ticker{background:var(--red);overflow:hidden;white-space:nowrap;border-block:2px solid #000}
@@ -237,7 +253,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 18px;padding:40px 5vw;border-top:1px
 .pg-add:hover:not(:disabled){background:#e10600;color:#fff}.pg-add:disabled{opacity:.35;cursor:not-allowed}
 .space .btn{background:#111;color:#fff;border-color:#111}.space .btn:hover{background:#fff;color:#111}.space .btn.o{background:#fff;color:#111;border-color:#111}.space .btn.o:hover{background:#111;color:#fff}
 #bg-collage{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
-.stage{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;animation:sc 1.6s .6s cubic-bezier(.2,.8,.2,1) both}
+.stage{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;animation:sc .85s .55s cubic-bezier(.2,.8,.2,1) both}
 .float{position:relative;width:min(960px,94vw);height:min(600px,66vh)}
 .float canvas{width:100%;height:100%;border:0;outline:none;background:transparent;position:relative;z-index:2;display:block}
 .title{position:absolute;left:5vw;bottom:48px;z-index:5;font-weight:800;font-size:clamp(40px,6vw,84px);line-height:.95;letter-spacing:-.03em;pointer-events:none}
@@ -256,14 +272,14 @@ footer{display:flex;flex-wrap:wrap;gap:12px 18px;padding:40px 5vw;border-top:1px
 @keyframes roll{0%,18%{transform:translateY(0)}25%,43%{transform:translateY(-28px)}50%,68%{transform:translateY(-56px)}75%,93%{transform:translateY(-84px)}100%{transform:translateY(-112px)}}
 @keyframes cl{to{transform:translateX(-101%)}}
 @keyframes cr{to{transform:translateX(101%)}}
-@keyframes sc{from{transform:scale(.88);opacity:0}}
+@keyframes sc{from{transform:translateX(36px) scale(.76);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.space *{animation:none!important}.c,.loader{display:none}}
 .wait .c,.wait .stage,.wait .title span{animation-play-state:paused!important}
 .wait .float{opacity:0}`;
-const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap"><style>${CSS}</style></head><body>
-<header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/rare">Rare finds</a><a href="#/info/about">About</a><a href="#/wish">Wishlist</a><span id="who"></span><a href="#/cart">Cart (<span id="cc">0</span>)</a></nav></header>
+const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
+<header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop">Shop</a><a href="#/wish">Wishlist</a><span id="who"></span><a href="#/cart">Cart (<span id="cc">0</span>)</a></nav></header>
 <section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div></section>
-<main id="app"></main><footer>${['about', 'contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</footer>
+<main id="app"></main><footer>${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -401,11 +417,11 @@ function client() {
       const SLIDES = [
         { tag: 'In stock · Limited time offer', title: 'Mercedes-AMG Petronas F1', text: '1:43 die-cast Formula Racing collector edition. In stock now for a limited time.', price: '₹3,499', cta: 'Shop Mercedes-AMG', link: '#/shop/Formula%20Racing', image: '/img/Mercedes-AMG%20Petronas%20F1%20Model%20Car.png', color: '#00a19b' },
         { tag: 'New arrival', title: 'Ferrari SF90 Stradale', text: '1:24 die-cast with sculpted aero and a detailed hybrid engine bay.', price: '₹3,299', cta: 'Shop now', link: '#/shop/Supercars', image: '/img/ferrari-sf90.png', color: '#e10600' },
-        { tag: 'Rare find', title: 'Porsche 911 Carrera RS', text: 'Classic 1:43 collector edition. Once they are gone, they are gone.', price: '₹2,799', cta: 'View rare finds', link: '#/rare', image: '/img/porsche-911.png', color: '#c9c9c9' },
+        { tag: 'Rare find', title: 'Porsche 911 Carrera RS', text: 'Classic 1:43 collector edition. Once they are gone, they are gone.', price: '₹2,799', cta: 'Shop Limited Editions', link: '#/shop/Limited%20Editions', image: '/img/porsche-911.png', color: '#c9c9c9' },
         { tag: 'Collection', title: 'JDM Legends', text: 'Skyline GT-R R34, Supra MK4 and more. Iconic street machines in stock.', price: 'From ₹599', cta: 'Browse JDM', link: '#/shop/JDM%20Legends', image: '/img/skyline-r34.png', color: '#1f4bff' },
         { tag: 'Offer', title: 'Muscle & Free Shipping', text: 'Orders above ₹2,999 ship free across India — use PITSTOP10 for 10% off.', price: 'From ₹2,199', cta: 'Start shopping', link: '#/shop/Muscle%20Cars', image: '/img/ford%20mustang%20boss.jpeg', color: '#ffd400' }
       ];
-      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="ab-title rv">More than just miniature <i>cars.</i></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div></section>`;
+      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="ab-title rv">More than just miniature <i>cars.</i></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div><div class="ab-about"><div class="ab-about-in rv"><h3>About Us</h3><p>Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.</p></div></div></section>`;
       if (window.gsap && window.ScrollTrigger) {
         window.ScrollTrigger.getAll().forEach(t => t.kill());
         window.gsap.registerPlugin(window.ScrollTrigger);
@@ -467,8 +483,8 @@ function client() {
       if (!window.Razorpay) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load Razorpay')); document.body.appendChild(s); });
       const o = await api('/orders', 'POST', { items: cart, code, address: d });
       new Razorpay({ key: o.key, amount: o.amount, currency: 'INR', name: 'Pit Stop', order_id: o.rzp, prefill: { name: d.name, contact: d.phone, email: user.email }, theme: { color: '#111111' }, handler: async r => { try { await api('/orders/verify', 'POST', { orderId: o.orderId, ...r }); cart = []; save(); location.hash = '#/order/' + o.orderId; } catch (x) { document.getElementById('err').textContent = x.message; } } }).open(); }); },
-    login: async () => { app.innerHTML = '<h1>Log in</h1>'; form('lf', inp('email', 'Email', 'email', '', 'required') + inp('password', 'Password', 'password', '', 'required'), 'Log in', async d => { const r = await api('/auth/login', 'POST', d); localStorage.tok = r.token; await boot(); location.hash = '#/account'; }); app.insertAdjacentHTML('beforeend', '<p><a href="#/register">Create account</a> · <a href="#/forgot">Forgot password?</a></p>'); },
-    register: async () => { app.innerHTML = '<h1>Create account</h1>'; form('rf', inp('name', 'Name', 'text', '', 'required') + inp('email', 'Email', 'email', '', 'required') + inp('password', 'Password (8+)', 'password', '', 'required minlength="8"'), 'Sign up', async d => { const r = await api('/auth/register', 'POST', d); localStorage.tok = r.token; await boot(); location.hash = '#/account'; }); },
+    login: async () => { app.innerHTML = '<h1>Log in</h1>'; form('lf', inp('email', 'Email', 'email', '', 'required') + inp('password', 'Password', 'password', '', 'required'), 'Log in', async d => { const r = await api('/auth/login', 'POST', d); localStorage.tok = r.token; await boot(); location.hash = '#/account'; }); app.insertAdjacentHTML('beforeend', '<div id="g-btn" style="margin-top:16px"></div><p><a href="#/register">Create account</a> · <a href="#/forgot">Forgot password?</a></p>'); renderGoogleBtn(); },
+    register: async () => { app.innerHTML = '<h1>Create account</h1>'; form('rf', inp('name', 'Name', 'text', '', 'required') + inp('email', 'Email', 'email', '', 'required') + inp('password', 'Password (8+)', 'password', '', 'required minlength="8"'), 'Sign up', async d => { const r = await api('/auth/register', 'POST', d); localStorage.tok = r.token; await boot(); location.hash = '#/account'; }); app.insertAdjacentHTML('beforeend', '<div id="g-btn" style="margin-top:16px"></div><p><a href="#/login">Already have an account? Log in</a></p>'); renderGoogleBtn(); },
     forgot: async () => { app.innerHTML = '<h1>Forgot password</h1>'; form('ff', inp('email', 'Email', 'email', '', 'required'), 'Send reset link', async d => { await api('/auth/forgot', 'POST', d); document.getElementById('err').textContent = 'If that email exists, a link is on its way.'; }); },
     reset: async t => { app.innerHTML = '<h1>New password</h1>'; form('pf', inp('password', 'New password', 'password', '', 'required minlength="8"'), 'Save', async d => { await api('/auth/reset', 'POST', { token: t, password: d.password }); location.hash = '#/login'; }); },
     account: async () => { if (!user) return (location.hash = '#/login'); const o = await api('/orders/mine'), a = user.address || {}; app.innerHTML = `<h1>Hello, ${esc(user.name.split(' ')[0])}</h1><p><a href="#" onclick="A.logout();return false">Log out</a>${user.role === 'admin' ? ' · <a href="#/admin">Admin dashboard</a>' : ''}</p><h2>Orders</h2>${o.map(x => `<div class="row"><a href="#/order/${x._id}">#${x._id.slice(-6).toUpperCase()}</a><span>${new Date(x.createdAt).toLocaleDateString('en-IN')}</span><span>${inr(x.total)}</span>${steps(x.status)}</div>`).join('') || '<p class="muted">No orders yet.</p>'}<h2>Profile & saved address</h2>`; form('af', inp('name', 'Name', 'text', user.name) + ['phone', 'line1', 'city', 'state', 'pincode'].map(k => inp(k, k, 'text', a[k])).join(''), 'Save', async d => { const { name, ...address } = d; user = await api('/me', 'PUT', { name, address: { name, ...address } }); document.getElementById('err').textContent = 'Saved'; }); },
@@ -882,55 +898,88 @@ function client() {
 </article>`;
         return;
       }
-      const T = { about: 'Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.', contact: 'Write to hello@pitstop.example or send a message below. We reply within one working day.' };
-      app.innerHTML = pg === 'about'
-        ? `<div style="max-width:680px;margin:0 auto;text-align:center"><h1 style="text-transform:capitalize">About us</h1><p style="font-size:18px;line-height:1.7">${esc(T[pg])}</p></div>`
-        : `<h1 style="text-transform:capitalize">${esc(pg)}</h1><p style="max-width:680px;font-size:18px;line-height:1.7">${esc(T[pg] || 'Page not found.')}</p>`;
+      const T = { contact: 'Write to hello@pitstop.example or send a message below. We reply within one working day.' };
+      app.innerHTML = `<h1 style="text-transform:capitalize">${esc(pg)}</h1><p style="max-width:680px;font-size:18px;line-height:1.7">${esc(T[pg] || 'Page not found.')}</p>`;
       if (pg === 'contact') form('iqf', inp('name', 'Name', 'text', user ? user.name : '', 'required') + inp('email', 'Email', 'email', user ? user.email : '', 'required') + inp('message', 'Message', 'text', '', 'required'), 'Send message', async d => { await api('/inquiries', 'POST', d); document.getElementById('err').textContent = 'Message sent! We will get back to you soon.'; });
     }
   };
   function initHero() {
     const el = document.getElementById('car'), sp = document.getElementById('space'), bg = document.getElementById('bg-collage');
+    const heroBox = (w, h) => {
+      const mob = w < 640;
+      const fw = mob ? Math.min(185, Math.max(135, w * 0.40)) : Math.min(280, Math.max(185, w * 0.21));
+      const fh = h * (mob ? 0.48 : 0.56);
+      const fx = (w - fw - (mob ? 44 : 48)) / 2, fy = (h - fh) / 2;
+      return { mob, fw, fh, fx, fy };
+    };
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let seqStart = 0, bgDone = reduce;
+    const easeOut = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+    let drawBg = () => {};
     if (bg && sp) {
       const ctx = bg.getContext('2d');
-      function drawBg() {
+      drawBg = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2), w = sp.clientWidth, h = sp.clientHeight;
         if (!w || !h) return;
         bg.width = w * dpr; bg.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-        // Solid black centered vertical frame on pure white background
-        const fw = Math.min(340, Math.max(210, w * 0.25)), fh = h * 0.64;
-        const fx = (w - fw - 44) / 2, fy = (h - fh) / 2;
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
-        ctx.fillStyle = '#000'; ctx.fillRect(fx, fy, fw, fh);
-        ctx.restore();
-        // Vertical "PIT STOP" + tagline along right edge of the frame
-        ctx.save();
-        ctx.strokeStyle = 'rgba(17,17,17,0.45)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(fx + fw + 16, fy + 14); ctx.lineTo(fx + fw + 16, fy + fh - 14); ctx.stroke();
-        ctx.save();
-        ctx.translate(fx + fw + 32, fy + fh * 0.5);
-        ctx.rotate(Math.PI / 2);
-        ctx.fillStyle = 'rgba(17,17,17,0.72)';
-        ctx.font = 'italic 400 13px Georgia, serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('small scale. serious passion.', 0, 0);
-        ctx.restore();
-        ctx.translate(fx + fw + 66, fy + fh * 0.5);
-        ctx.rotate(Math.PI / 2);
-        ctx.fillStyle = '#111';
-        ctx.font = `800 ${Math.round(Math.min(52, fh * 0.12))}px Archivo, sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('PIT STOP', 0, 0);
-        ctx.restore();
-      }
+        const elapsed = bgDone ? 1500 : (seqStart ? performance.now() - seqStart : 0);
+        const pBox = bgDone ? 1 : easeOut(elapsed / 550);
+        const pText = bgDone ? 1 : easeOut((elapsed - 950) / 450);
+        if (elapsed >= 1500) bgDone = true;
+        // Step 1: Solid black centered vertical frame + vertical divider line
+        const { mob, fw, fh, fx, fy } = heroBox(w, h);
+        if (pBox > 0) {
+          const curH = fh * pBox, curY = fy + (fh - curH) * 0.5;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+          ctx.fillStyle = '#000'; ctx.fillRect(fx, curY, fw, curH);
+          ctx.restore();
+          ctx.save();
+          ctx.strokeStyle = 'rgba(17,17,17,0.45)'; ctx.lineWidth = 1.5;
+          const lineSpan = Math.max(0, (fh - 24) * pBox);
+          ctx.beginPath(); ctx.moveTo(fx + fw + (mob ? 12 : 16), fy + 12); ctx.lineTo(fx + fw + (mob ? 12 : 16), fy + 12 + lineSpan); ctx.stroke();
+          ctx.restore();
+        }
+        // Step 3: Vertical "PIT STOP" + tagline along right edge of the frame
+        if (pText > 0) {
+          const yOff = (1 - pText) * 18;
+          ctx.save();
+          ctx.globalAlpha = pText;
+          ctx.save();
+          ctx.translate(fx + fw + (mob ? 23 : 30), fy + fh * 0.5 + yOff);
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = 'rgba(17,17,17,0.72)';
+          ctx.font = `italic 400 ${mob ? 10 : 12}px Georgia, serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('small scale. serious passion.', 0, 0);
+          ctx.restore();
+          ctx.translate(fx + fw + (mob ? 46 : 60), fy + fh * 0.5 + yOff);
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#111';
+          ctx.font = `800 ${Math.round(Math.min(mob ? 32 : 44, fh * 0.11))}px Archivo, sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('PIT STOP', 0, 0);
+          ctx.restore();
+        }
+      };
       window.addEventListener('resize', drawBg); drawBg();
     }
-    const ready = () => { if (sp) sp.classList.remove('wait'); };
+    const ready = () => {
+      if (sp) sp.classList.remove('wait');
+      if (!seqStart) {
+        seqStart = performance.now();
+        if (!bgDone) {
+          (function animBg() {
+            drawBg();
+            if (!bgDone) requestAnimationFrame(animBg);
+          })();
+        } else drawBg();
+      }
+    };
     if (!window.THREE || !THREE.GLTFLoader || !el) return ready();
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches, fb = setTimeout(ready, 4000);
+    const fb = setTimeout(ready, 4000);
     try {
       const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -964,9 +1013,10 @@ function client() {
       const fitCar = () => {
         const box = el.parentElement; if (!box) return;
         const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
+        const sw = sp.clientWidth, sh = sp.clientHeight;
+        camera.fov = sw < 640 ? 48 : 38;
         renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-        const sw = sp.clientWidth, fw = Math.min(340, Math.max(210, sw * 0.25));
-        const fx = (sw - fw - 44) / 2;
+        const { fw, fx } = heroBox(sw, sh);
         const rightClip = Math.max(0, (sw + w) / 2 - (fx + fw));
         box.style.clipPath = `inset(0px ${rightClip}px 0px 0px)`;
       };
@@ -990,7 +1040,7 @@ function client() {
           });
           const b = new THREE.Box3().setFromObject(m), sz = new THREE.Vector3(), ct = new THREE.Vector3();
           b.getSize(sz); b.getCenter(ct);
-          const s = 2.3 / Math.max(sz.x, sz.y, sz.z || 1);
+          const s = 1.75 / Math.max(sz.x, sz.y, sz.z || 1);
           m.scale.setScalar(s);
           m.position.set(-ct.x * s, -ct.y * s, -ct.z * s);
           pivot = new THREE.Group(); pivot.add(m);
@@ -1017,19 +1067,40 @@ function client() {
       }, undefined, err => { console.error('3D load error:', err); clearTimeout(fb); ready(); });
     } catch (err) { console.error('WebGL error:', err); clearTimeout(fb); ready(); }
   }
+  function renderGoogleBtn(tries = 0) {
+    const cid = window.__G_CID, el = document.getElementById('g-btn');
+    if (!cid || !el) return;
+    if (!window.google || !google.accounts || !google.accounts.id) {
+      if (tries < 25) setTimeout(() => renderGoogleBtn(tries + 1), 200);
+      return;
+    }
+    google.accounts.id.initialize({
+      client_id: cid,
+      callback: async resp => {
+        try {
+          const r = await api('/auth/google', 'POST', { credential: resp.credential });
+          localStorage.tok = r.token; await boot(); location.hash = '#/account';
+        } catch (x) {
+          const er = document.getElementById('err');
+          if (er) er.textContent = x.message; else alert(x.message);
+        }
+      }
+    });
+    google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 280 });
+  }
   let heroInit = false;
   async function route() {
     const h = location.hash.slice(1) || '/', [path, qs] = h.split('?'), [, v = '', arg] = path.split('/'), q = new URLSearchParams(qs || '').get('q');
     const sp = document.getElementById('space');
-    const showHero = v === 'info' && arg === 'about';
+    const showHero = v === '' || v === 'home';
     if (sp) { sp.style.display = showHero ? 'block' : 'none'; if (!showHero) sp.classList.remove('wait'); else { if (!heroInit) { heroInit = true; initHero(); } window.dispatchEvent(new Event('resize')); } }
-    try { app.innerHTML = '<p class="muted">Loading…</p>'; const a = arg && decodeURIComponent(arg); if (v === 'shop') await views.shop(a, q); else if (v === 'rare') await views.shop(null, null, true); else if (v === 'info') await views.info(a); else await (views[v === '' ? 'home' : v] || views.home)(a); } catch (e) { app.innerHTML = '<h1>Oops</h1><p class="err">' + esc(e.message) + '</p>'; }
+    try { app.innerHTML = '<p class="muted">Loading…</p>'; const a = arg && decodeURIComponent(arg); if (v === 'shop') await views.shop(a, q); else if (v === 'rare') await views.shop('Limited Editions'); else if (v === 'info') await views.info(a); else await (views[v === '' ? 'home' : v] || views.home)(a); } catch (e) { app.innerHTML = '<h1>Oops</h1><p class="err">' + esc(e.message) + '</p>'; }
     window.scrollTo(0, 0);
   }
   async function boot() { if (localStorage.tok) try { user = await api('/me'); } catch { delete localStorage.tok; user = null; } document.getElementById('who').innerHTML = user ? (user.role === 'admin' ? '<a href="#/admin">Admin</a> · ' : '') + '<a href="#/account">Account</a>' : '<a href="#/login">Log in</a>'; save(); route(); }
   window.onhashchange = route; boot();
 }
-app.get('/', (q, s) => s.type('html').send(PAGE));
+app.get('/', (q, s) => s.type('html').send(PAGE.replace('__G_CID__', JSON.stringify(E.GOOGLE_CLIENT_ID || ''))));
 app.use((e, q, s, n) => { if (!e.status) console.error(e); s.status(e.status || 500).json({ error: e.status ? e.message : 'Server error' }); });
 module.exports = app;
 if (require.main === module) {
