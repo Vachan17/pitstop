@@ -909,7 +909,7 @@ function client() {
       const mob = w < 640;
       const fw = mob ? Math.min(185, Math.max(135, w * 0.40)) : Math.min(280, Math.max(185, w * 0.21));
       const fh = h * (mob ? 0.48 : 0.56);
-      const fx = (w - fw - (mob ? 44 : 48)) / 2, fy = (h - fh) / 2;
+      const fx = (w - fw) / 2, fy = (h - fh) / 2;
       return { mob, fw, fh, fx, fy };
     };
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -932,6 +932,17 @@ function client() {
         const { mob, fw, fh, fx, fy } = heroBox(w, h);
         if (pBox > 0) {
           const curH = fh * pBox, curY = fy + (fh - curH) * 0.5;
+          // 3D perspective corner lines from the frame corners to the viewport corners
+          ctx.save();
+          ctx.strokeStyle = '#111'; ctx.lineWidth = mob ? 3 : 4; ctx.lineCap = 'round';
+          const corners = [[fx, curY, 0, 0], [fx + fw, curY, w, 0], [fx, curY + curH, 0, h], [fx + fw, curY + curH, w, h]];
+          ctx.beginPath();
+          for (const [x0, y0, x1, y1] of corners) {
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x0 + (x1 - x0) * pBox, y0 + (y1 - y0) * pBox);
+          }
+          ctx.stroke();
+          ctx.restore();
           ctx.save();
           ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
           ctx.fillStyle = '#000'; ctx.fillRect(fx, curY, fw, curH);
@@ -1050,14 +1061,35 @@ function client() {
           fitCar();
           renderer.render(scene, camera);
           clearTimeout(fb); setTimeout(ready, 250);
-          let mx = 0, my = 0, tx = 0, ty = 0;
-          window.addEventListener('pointermove', e => { tx = e.clientX / window.innerWidth - 0.5; ty = e.clientY / window.innerHeight - 0.5; }, { passive: true });
+          let mx = 0, my = 0, tx = 0, ty = 0, baseB = null, baseG = null;
+          const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+          window.addEventListener('pointermove', e => {
+            if (e.pointerType === 'touch') return;
+            tx = e.clientX / window.innerWidth - 0.5; ty = e.clientY / window.innerHeight - 0.5;
+          }, { passive: true });
+          const onTilt = e => {
+            if (e.gamma == null || e.beta == null) return;
+            if (baseB === null) { baseB = e.beta; baseG = e.gamma; }
+            tx = clamp((e.gamma - baseG) / 30, -1, 1) * 0.85;
+            ty = clamp((e.beta - baseB) / 30, -1, 1) * 0.65;
+          };
+          const startTilt = () => window.addEventListener('deviceorientation', onTilt, { passive: true });
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            sp.addEventListener('touchstart', () => {
+              DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') startTilt(); }).catch(() => {});
+            }, { once: true, passive: true });
+          } else if ('DeviceOrientationEvent' in window) {
+            startTilt();
+          }
           (function loop() {
             if (sp && sp.style.display !== 'none' && !document.hidden && window.scrollY < sp.offsetHeight) {
               if (!reduce && pivot) {
-                mx += (tx - mx) * 0.06; my += (ty - my) * 0.06;
-                pivot.rotation.y = -0.85 + mx * 0.14;
-                pivot.rotation.x = my * 0.04;
+                mx += (tx - mx) * 0.08; my += (ty - my) * 0.08;
+                pivot.rotation.y = -0.85 + mx * 0.24;
+                pivot.rotation.x = my * 0.09;
+                camera.position.x = -0.25 + mx * 0.14;
+                camera.position.y = 0.55 - my * 0.08;
+                camera.lookAt(0, -0.1, 0);
               }
               renderer.render(scene, camera);
             }
