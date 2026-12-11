@@ -126,8 +126,8 @@ app.post('/api/admin/coupons', adm, w(async (q, s) => s.json(await Coupon.create
 app.delete('/api/admin/coupons/:id', adm, w(async (q, s) => { await Coupon.findByIdAndDelete(q.params.id); s.json({ ok: 1 }); }));
 
 const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}body{margin:0;overflow-x:hidden;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#f5f5f5;background:#000}a{color:inherit}button,a,input,select{touch-action:manipulation}
-header{display:flex;align-items:center;gap:28px;padding:18px 5vw;border-bottom:1px solid #222;position:sticky;top:0;z-index:10;background:rgba(0,0,0,.88);backdrop-filter:blur(8px);flex-wrap:wrap}
-.logo{font-weight:700;letter-spacing:.2em;text-decoration:none}nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}nav a{text-decoration:none;color:#aaa}nav a:hover{color:#fff}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0) invert(1);opacity:.86;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:16px;height:16px}.nav-ico img[src*="icon-user"]{width:20px;height:20px}.nav-ico img[src*="icon-cart"]{width:26px;height:26px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#e10600;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}
+header{display:flex;align-items:center;gap:28px;padding:18px 5vw;border-bottom:1px solid #e5e5e5;position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);color:#111;backdrop-filter:blur(8px);flex-wrap:wrap}
+.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}nav a{text-decoration:none;color:#555}nav a:hover{color:#111}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:16px;height:16px}.nav-ico img[src*="icon-user"]{width:20px;height:20px}.nav-ico img[src*="icon-cart"]{width:26px;height:26px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#111;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}
 main{max-width:1100px;margin:0 auto;padding:6vh 5vw;min-height:70vh}main>*{animation:pgIn .24s ease-out both}@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(34px,7vw,80px);line-height:1.02;font-weight:600;letter-spacing:-.03em;margin:0 0 24px}h2{font-weight:600;font-size:24px;margin:48px 0 16px}
 .btn{display:inline-block;background:#fff;color:#000;border:1px solid #fff;padding:12px 26px;text-decoration:none;cursor:pointer;font:inherit}.btn:hover{background:#000;color:#fff}.btn.o{background:#000;color:#fff}.btn.o:hover{background:#fff;color:#000}.btn:disabled{opacity:.3}
@@ -136,6 +136,22 @@ h1{font-size:clamp(34px,7vw,80px);line-height:1.02;font-weight:600;letter-spacin
 .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #222}.row>:first-child{flex:1 1 200px}input,select{font:inherit;padding:10px 12px;border:1px solid #333;background:#111;color:#f5f5f5;width:100%;border-radius:4px}input:focus,select:focus{outline:2px solid #fff}
 form{display:grid;gap:14px;max-width:460px}label{display:grid;gap:4px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#aaa}.q{width:70px}.pd{display:grid;grid-template-columns:1fr 1fr;gap:6vw}.err{color:#ff5c5c}
 .steps{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.steps i{font-style:normal;font-size:12px;padding:2px 10px;border:1px solid #333;color:#888}.steps i.on{background:#fff;color:#000;border-color:#fff}
+.auth-wrap{width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:-6vh;padding:6vh 5vw;min-height:74vh;background:#fff;color:#111;display:grid;place-items:center}
+.auth-card{width:min(410px,100%);background:#fff;border:1px solid #e6e6e6;border-radius:16px;padding:clamp(28px,5vw,42px);box-shadow:0 20px 50px rgba(0,0,0,.06)}
+.auth-card h1{font-size:clamp(26px,4.5vw,32px);margin:0 0 24px;letter-spacing:-.02em;color:#111;text-align:center}
+.auth-card form{max-width:none;gap:16px}
+.auth-card label{color:#666;font-size:11px;letter-spacing:.1em;gap:6px}
+.auth-card input{background:#fafafa;border:1px solid #dcdcdc;border-radius:8px;padding:12px 14px;color:#111;transition:border-color .15s,background .15s}
+.auth-card input:focus{outline:none;border-color:#111;background:#fff}
+.auth-card .btn{width:100%;background:#111;border-color:#111;color:#fff;font-weight:600;border-radius:8px;padding:13px 20px;transition:background .15s}
+.auth-card .btn:hover{background:#2b2b2b;border-color:#2b2b2b}
+.auth-card .err{color:#c00;margin:0;font-size:13px}
+.auth-div{display:flex;align-items:center;gap:12px;color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.12em;margin:20px 0}
+.auth-div::before,.auth-div::after{content:'';flex:1;height:1px;background:#eaeaea}
+.auth-g{display:flex;justify-content:center;min-height:42px}
+.auth-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:22px 0 0;font-size:13px;color:#777}
+.auth-links a{color:#111;text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
+.auth-links a:hover{border-bottom-color:#111}
 footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:12px 24px;padding:40px 5vw;border-top:1px solid #222;color:#888}footer a{text-decoration:none}footer a:hover{color:#fff}
 .adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:0 0 24px}
 .adm-stat{background:#0e0e0e;border:1px solid #222;border-radius:8px;padding:14px 16px}.adm-stat small{display:block;color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}.adm-stat b{font-size:20px;font-weight:700}
@@ -155,9 +171,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .space{position:relative;width:100%;height:calc(100vh - 61px);min-height:520px;overflow:hidden;background:#fff;color:#111;font-family:Archivo,sans-serif}
 .bokeh-wrap{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:-6vh;padding:6vh 5vw 8vh;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#ffd6d6 0%,#fff 72%);color:#111}
 .ps-news+.bokeh-wrap{margin-top:0}
-.ps-news{--red:#e10600;--ink:#050304;--paper:#f4f1ee;color:#fff;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:0}
-.ab{--bg:#f3efe9;--ink:#0b0b0b;--red:#e10600;--mute:#6b645c;width:100vw;margin-left:calc(50% - 50vw);margin-bottom:-6vh;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;overflow-x:clip}
-.ab *{box-sizing:border-box}.ab h2,.ab h3,.ab h4{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;line-height:.96}.ab ul,.ab ol{list-style:none;margin:0;padding:0}
+.ps-news{--red:#e10600;--ink:#050304;--paper:#fff;color:#fff;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:0}
+.ab{--bg:#fff;--ink:#0b0b0b;--red:#e10600;--mute:#666;width:100vw;margin-left:calc(50% - 50vw);margin-bottom:-6vh;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.ab *{box-sizing:border-box}.ab h2,.ab h3,.ab h4{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;line-height:.96}:where(.ab ul,.ab ol){list-style:none;margin:0;padding:0}
 .ab-wrap{max-width:1160px;margin:0 auto;padding:clamp(4rem,8vw,7rem) clamp(1.25rem,6vw,4rem) 0;text-align:center}
 .ab-title{font-size:clamp(3.2rem,9vw,8.5rem);font-weight:900;text-transform:uppercase;max-width:14ch;margin:0 auto}
 .ab-title i{font-style:normal;color:var(--red)}
@@ -167,7 +183,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ab-feat ul{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
 .ab-feat li{border:1px solid #0b0b0b40;padding:.45rem 1rem;font-size:.95rem}
 .ab-h{font-size:clamp(2.2rem,4.5vw,3.8rem);font-weight:900;text-transform:uppercase;margin:clamp(4rem,8vw,6.5rem) auto 2.5rem;text-align:center}
-.ab-scales{max-width:860px;margin:0 auto;text-align:left}
+.ab-scales{max-width:860px;margin:0 auto;text-align:center}
 .ab-scales li{display:grid;grid-template-columns:7rem 1fr 9rem;gap:1.5rem;align-items:center;padding:1.15rem 0;border-top:1px solid #0b0b0b26}
 .ab-scales li:last-child{border-bottom:1px solid #0b0b0b26}
 .ab-sc{font-family:"Big Shoulders Display",sans-serif;font-size:2.6rem;font-weight:900}
@@ -176,11 +192,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ab-scales li:hover .ab-bar span{background:var(--red)}
 .ab-bar+div b{display:block;font-weight:600}.ab-bar+div small{color:var(--mute)}
 .ab-note{margin:1.25rem auto 0;color:var(--mute);font-size:.85rem;text-align:center}
-.ab-crit{max-width:860px;margin:0 auto;border-top:2px solid var(--ink);text-align:left}
-.ab-crit li{display:grid;grid-template-columns:minmax(11rem,1fr) 2fr;gap:1.5rem;padding:1.4rem 0;border-bottom:1px solid #0b0b0b26;align-items:baseline}
+.ab-crit{max-width:860px;margin:0 auto;border-top:2px solid var(--ink);text-align:center}
+.ab-crit li{display:grid;grid-template-columns:1fr;gap:.45rem;padding:1.4rem 0;border-bottom:1px solid #0b0b0b26;justify-items:center}
 .ab-crit h4{font-size:clamp(1.8rem,3vw,2.5rem);font-weight:800;text-transform:uppercase;margin:0}
 .ab-crit p{margin:0;font-size:1.08rem;line-height:1.55}
-.ab-care{background:#141312;color:#fff;margin-top:clamp(4rem,8vw,6.5rem);padding:clamp(3.5rem,7vw,6rem) clamp(1.25rem,6vw,4rem);text-align:center}
+.top-shot{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:clamp(3.5rem,7vw,5.5rem);height:clamp(360px,62vh,580px);overflow:hidden;background:#000}
+.top-shot canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.58) 100%)}
+.ab-care{background:#0b0b0b;color:#fff;margin-top:0;padding:clamp(3.5rem,7vw,6rem) clamp(1.25rem,6vw,4rem);text-align:center}
 .ab-care>div{max-width:1160px;margin:0 auto}
 .ab-care .ab-h{margin:0 auto 2.5rem}
 .ab-care ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem 2.5rem;text-align:center}
@@ -207,11 +226,11 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ps-slider{position:relative;overflow:hidden;background:var(--ink);outline-offset:-3px}
 .ps-track{display:flex;transition:transform .7s cubic-bezier(.77,0,.18,1)}
 .ps-slide{flex:0 0 100%;min-height:420px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:2rem;padding:3rem clamp(1.5rem,8vw,7rem);background:radial-gradient(60% 90% at 80% 50%,color-mix(in srgb,var(--accent) 35%,transparent),transparent 70%),var(--ink)}
-.ps-info{max-width:30rem}
+.ps-info{max-width:30rem;margin:0 auto;text-align:center}
 .ps-tag{display:inline-block;background:var(--accent);color:#000;font-weight:700;font-size:.85rem;padding:.25rem .7rem;transform:skewX(-10deg)}
 .ps-info h2{margin:1rem 0 .6rem;font-size:clamp(2rem,4.6vw,3.6rem);line-height:1;font-weight:800;letter-spacing:-.01em}
-.ps-info p{margin:0 0 1.5rem;color:#cfc8c8;font-size:1.05rem;line-height:1.5}
-.ps-row{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+.ps-info p{margin:0 auto 1.5rem;color:#cfc8c8;font-size:1.05rem;line-height:1.5}
+.ps-row{display:flex;align-items:center;justify-content:center;gap:1.2rem;flex-wrap:wrap}
 .ps-price{font-size:1.5rem}
 .ps-btn{background:#fff;color:#000;text-decoration:none;font-weight:700;padding:.8rem 1.6rem;border-radius:2px;transition:background .2s,color .2s,transform .2s}
 .ps-btn:hover{background:var(--accent);transform:translateY(-2px)}
@@ -226,7 +245,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ps-dot{width:34px;height:4px;padding:0;border:0;background:#fff4;cursor:pointer;overflow:hidden}
 .ps-fill{display:block;height:100%;background:var(--red);transform-origin:left;animation:ps-fill linear forwards}
 @keyframes ps-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media (max-width:760px){.ps-slide{grid-template-columns:1fr;padding:2rem 1.25rem 3.5rem;min-height:520px;text-align:left}.ps-visual{order:-1;min-height:180px}.ps-arrow{display:none}}
+@media (max-width:760px){.ps-slide{grid-template-columns:1fr;padding:2rem 1.25rem 3.5rem;min-height:520px;text-align:center}.ps-visual{order:-1;min-height:180px}.ps-arrow{display:none}}
 @media (prefers-reduced-motion:reduce){.ps-ticker-track{animation:none}.ps-track{transition:none}.ps-fill{animation:none;transform:scaleX(1)}}
 .bokeh-wrap.full{min-height:70vh}
 .bokeh-wrap .img{background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.1)}
@@ -266,14 +285,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .title .red{color:#E10600}
 .hero-cta{position:absolute;right:5vw;bottom:52px;z-index:5;display:flex;gap:12px;flex-wrap:wrap}
 @keyframes li{from{opacity:0;transform:translateY(60%);filter:blur(12px)}}
-.c{position:fixed;top:0;bottom:0;left:0;width:50%;z-index:99;pointer-events:none;background:#E10600;animation:cl 1.3s .5s cubic-bezier(.7,0,.2,1) forwards}
-.c.right{left:auto;right:0;background:#111;animation-name:cr}
+.c{position:fixed;top:0;bottom:0;left:0;width:50%;z-index:99;pointer-events:none;background:#fff;animation:cl 1.3s .5s cubic-bezier(.7,0,.2,1) forwards}
+.c.right{left:auto;right:0;background:#fff;animation-name:cr}
 .loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;transition:opacity .45s ease}
 .space:not(.wait) .loader{opacity:0}
-.loader-brand{font-weight:800;font-size:clamp(34px,6vw,72px);letter-spacing:.18em;color:#fff;text-transform:uppercase;text-shadow:0 6px 28px rgba(0,0,0,.35)}
+.loader-brand{font-weight:800;font-size:clamp(34px,6vw,72px);letter-spacing:.18em;color:#111;text-transform:uppercase}
 .roll-wrap{height:28px;overflow:hidden;margin-top:10px}
 .roll{display:flex;flex-direction:column;animation:roll 6s cubic-bezier(.65,0,.35,1) infinite}
-.roll span{height:28px;line-height:28px;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.88)}
+.roll span{height:28px;line-height:28px;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:rgba(17,17,17,.65)}
 @keyframes roll{0%,18%{transform:translateY(0)}25%,43%{transform:translateY(-28px)}50%,68%{transform:translateY(-56px)}75%,93%{transform:translateY(-84px)}100%{transform:translateY(-112px)}}
 @keyframes cl{to{transform:translateX(-101%)}}
 @keyframes cr{to{transform:translateX(101%)}}
@@ -426,7 +445,7 @@ function client() {
         { tag: 'Collection', title: 'JDM Legends', text: 'Skyline GT-R R34, Supra MK4 and more. Iconic street machines in stock.', price: 'From ₹599', cta: 'Browse JDM', link: '#/shop/JDM%20Legends', image: '/img/skyline-r34.png', color: '#1f4bff' },
         { tag: 'Offer', title: 'Muscle & Free Shipping', text: 'Orders above ₹2,999 ship free across India — use PITSTOP10 for 10% off.', price: 'From ₹2,199', cta: 'Start shopping', link: '#/shop/Muscle%20Cars', image: '/img/ford%20mustang%20boss.jpeg', color: '#ffd400' }
       ];
-      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="ab-title rv">More than just miniature <i>cars.</i></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div><div class="ab-about"><div class="ab-about-in rv"><h3>About Us</h3><p>Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.</p></div></div><div class="sp" id="hang-stage" aria-label="Interactive hanging 3D model car"><div class="sp-sh"></div><canvas class="sp-car" id="hang-car"></canvas><button type="button" id="hang-tilt">Enable phone tilt</button></div></section>`;
+      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="ab-title rv">More than just miniature <i>cars.</i></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="top-shot" id="top-shot" role="img" aria-label="Animated 3D scene of a red car arriving and stopping on a road in a green field"><canvas id="top-gl"></canvas><div class="top-vig"></div></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div><div class="ab-about"><div class="ab-about-in rv"><h3>About Us</h3><p>Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.</p></div></div><div class="sp" id="hang-stage" aria-label="Interactive hanging 3D model car"><div class="sp-sh"></div><canvas class="sp-car" id="hang-car"></canvas><button type="button" id="hang-tilt">Enable phone tilt</button></div></section>`;
       if (window.gsap && window.ScrollTrigger) {
         window.ScrollTrigger.getAll().forEach(t => t.kill());
         window.gsap.registerPlugin(window.ScrollTrigger);
@@ -495,12 +514,24 @@ function client() {
             hRend.setClearColor(0x000000, 0);
             hRend.outputEncoding = THREE.sRGBEncoding;
             hRend.toneMapping = THREE.ACESFilmicToneMapping;
-            hRend.toneMappingExposure = 1.05;
+            hRend.toneMappingExposure = 0.95;
             hScene = new THREE.Scene(); hCam = new THREE.PerspectiveCamera(36, 1.5, 0.1, 100);
+            const envC = document.createElement('canvas'); envC.width = 512; envC.height = 256;
+            const eg = envC.getContext('2d'), egr = eg.createLinearGradient(0, 0, 0, 256);
+            egr.addColorStop(0.0, '#101216'); egr.addColorStop(0.18, '#ffffff'); egr.addColorStop(0.28, '#262830');
+            egr.addColorStop(0.46, '#d8dde6'); egr.addColorStop(0.50, '#09090b'); egr.addColorStop(1.0, '#050507');
+            eg.fillStyle = egr; eg.fillRect(0, 0, 512, 256);
+            eg.fillStyle = '#ffffff'; eg.fillRect(40, 28, 140, 26); eg.fillRect(280, 20, 170, 32);
+            eg.fillStyle = 'rgba(255,255,255,0.65)'; eg.fillRect(90, 96, 320, 14);
+            const envTex = new THREE.CanvasTexture(envC);
+            envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.encoding = THREE.sRGBEncoding;
+            const pmrem = new THREE.PMREMGenerator(hRend), envRT = pmrem.fromEquirectangular(envTex);
+            hScene.environment = envRT.texture; envTex.dispose(); pmrem.dispose();
             hCam.position.set(0, 0.25, 4.1); hCam.lookAt(0, -0.05, 0);
-            hScene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 0.55));
-            const l1 = new THREE.DirectionalLight(0xffffff, 0.95); l1.position.set(4, 7, 5); hScene.add(l1);
-            const l2 = new THREE.DirectionalLight(0xdde8ff, 0.45); l2.position.set(-5, 3, -4); hScene.add(l2);
+            hScene.add(new THREE.HemisphereLight(0xffffff, 0x08080a, 0.22));
+            const l1 = new THREE.DirectionalLight(0xffffff, 0.65); l1.position.set(5, 8, 6); hScene.add(l1);
+            const l2 = new THREE.DirectionalLight(0xdde8ff, 0.35); l2.position.set(-6, 4, -5); hScene.add(l2);
+            const l3 = new THREE.DirectionalLight(0xffffff, 0.4); l3.position.set(0, 3, -8); hScene.add(l3);
             const fitHang = () => {
               const w = hc.clientWidth, h = hc.clientHeight;
               if (!w || !h || !hRend) return;
@@ -525,9 +556,14 @@ function client() {
             new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', gltf => {
               const m = gltf.scene;
               m.traverse(o => {
-                if (o.isMesh && o.material && /PaintTNR/i.test(o.material.name || '')) {
-                  o.material.color.setHex(0xc8102e); o.material.metalness = 0.65; o.material.roughness = 0.16;
-                  if ('clearcoat' in o.material) { o.material.clearcoat = 1.0; o.material.clearcoatRoughness = 0.04; }
+                if (o.isMesh && o.material) {
+                  o.material.envMap = hScene.environment;
+                  o.material.envMapIntensity = 1.35;
+                  if (/PaintTNR/i.test(o.material.name || '')) {
+                    o.material.color.setHex(0xe0101c); o.material.metalness = 0.55; o.material.roughness = 0.2;
+                    if ('clearcoat' in o.material) { o.material.clearcoat = 1.0; o.material.clearcoatRoughness = 0.06; }
+                  }
+                  o.material.needsUpdate = true;
                 }
               });
               const b = new THREE.Box3().setFromObject(m), sz = new THREE.Vector3(), ct = new THREE.Vector3();
@@ -593,6 +629,241 @@ function client() {
           requestAnimationFrame(f);
         })();
       }
+      const tsEl = document.getElementById('top-shot'), tsCv = document.getElementById('top-gl');
+      if (tsEl && tsCv && window.THREE) {
+        try {
+          const tsRend = new THREE.WebGLRenderer({ canvas: tsCv, antialias: true, powerPreference: 'high-performance' });
+          const reduceTs = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+          tsRend.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+          tsRend.outputEncoding = THREE.LinearEncoding;
+          tsRend.toneMapping = THREE.ACESFilmicToneMapping;
+          tsRend.toneMappingExposure = 0.72;
+          tsRend.shadowMap.enabled = true; tsRend.shadowMap.type = THREE.PCFSoftShadowMap;
+          const tsScene = new THREE.Scene();
+          tsScene.background = new THREE.Color(0x8ea4ba);
+          tsScene.fog = new THREE.Fog(0x7f95ab, 120, 480);
+          const tsCam = new THREE.PerspectiveCamera(38, 1.6, 0.5, 2000);
+          tsCam.up.set(0, 0, -1); tsCam.position.set(0, 19, 0); tsCam.lookAt(0, 0, 0);
+          const cl = (x, a, b) => Math.min(b, Math.max(a, x));
+          const ss = (a, b, t) => cl((t - a) / (b - a), 0, 1);
+          const ez = x => x * x * (3 - 2 * x), eo = x => 1 - Math.pow(1 - x, 3), mix = (a, b, k) => a + (b - a) * k;
+          (function () {
+            const es = new THREE.Scene(), g = new THREE.SphereGeometry(40, 32, 24), pos = g.attributes.position, col = [];
+            const stops = [[-1, [.1, .22, .07]], [0, [.92, .96, 1]], [.3, [.5, .7, 1]], [1, [.25, .5, .95]]];
+            for (let i = 0; i < pos.count; i++) {
+              let y = pos.getY(i) / 40, k = 0; while (k < stops.length - 2 && y > stops[k + 1][0]) k++;
+              const a = stops[k], b = stops[k + 1], f = cl((y - a[0]) / (b[0] - a[0]), 0, 1);
+              col.push(mix(a[1][0], b[1][0], f), mix(a[1][1], b[1][1], f), mix(a[1][2], b[1][2], f));
+            }
+            g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+            es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+            const w = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+            [[0, 25, 0, 18, 8], [-18, 12, 14, 10, 5], [16, 10, -12, 8, 4]].forEach(s => {
+              const m = new THREE.Mesh(new THREE.PlaneGeometry(s[3], s[4]), w);
+              m.position.set(s[0], s[1], s[2]); m.lookAt(0, 0, 0); es.add(m);
+            });
+            const pm = new THREE.PMREMGenerator(tsRend); tsScene.environment = pm.fromScene(es, 0.03).texture; pm.dispose();
+          })();
+          tsScene.add(new THREE.HemisphereLight(0x9eb8d6, 0x264b1a, 0.22));
+          const sun = new THREE.DirectionalLight(0xffe4bd, 0.68); sun.position.set(-9, 13, 10); sun.castShadow = true;
+          const smSz = window.innerWidth < 768 ? 1024 : 2048;
+          sun.shadow.mapSize.set(smSz, smSz);
+          const sc = sun.shadow.camera; sc.left = -17; sc.right = 17; sc.top = 12; sc.bottom = -12; sc.near = 1; sc.far = 50;
+          sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; tsScene.add(sun);
+          [[-5, 10, 8, 0xffffff], [5, 10, -8, 0xdfe6ff]].forEach(p => {
+            const s = new THREE.SpotLight(p[3], 0.24, 40, 0.6, 0.8, 1);
+            s.position.set(p[0], p[1], p[2]); s.target.position.set(0, 0, 0); tsScene.add(s, s.target);
+          });
+          const asphalt = () => {
+            const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+            x.fillStyle = '#2b2c30'; x.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 16000; i++) { const v = 30 + Math.random() * 60 | 0; x.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 6) + ',' + Math.random() * 0.55 + ')'; x.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+            x.strokeStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 7; i++) { x.beginPath(); let px = Math.random() * 512, py = Math.random() * 512; x.moveTo(px, py); for (let j = 0; j < 9; j++) { px += Math.random() * 40 - 20; py += Math.random() * 40 - 20; x.lineTo(px, py); } x.stroke(); }
+            const im = x.getImageData(0, 0, 512, 512), d = im.data;
+            for (let q = 0; q < d.length; q += 4) { const nn = (Math.random() - 0.5) * 34; d[q] += nn; d[q + 1] += nn; d[q + 2] += nn; }
+            x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(100, 2); t.anisotropy = 8; return t;
+          };
+          const at = asphalt();
+          const grass = () => {
+            const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+            x.fillStyle = '#46822c'; x.fillRect(0, 0, 1024, 1024);
+            for (let i = 0; i < 90; i++) { x.fillStyle = 'rgba(' + (40 + Math.random() * 60 | 0) + ',' + (90 + Math.random() * 50 | 0) + ',25,.16)'; x.beginPath(); x.arc(Math.random() * 1024, Math.random() * 1024, 25 + Math.random() * 80, 0, 6.3); x.fill(); }
+            const cols = ['#2b6a1e', '#3f8a28', '#5aa233', '#78b83e', '#245c1a', '#8aa83a', '#356f22']; x.lineCap = 'round';
+            cols.forEach((col, ci) => {
+              x.strokeStyle = col; x.lineWidth = 1 + (ci % 3) * 0.5; x.globalAlpha = 0.7; x.beginPath();
+              for (let k = 0; k < 5200; k++) {
+                const px = Math.random() * 1024, py = Math.random() * 1024, len = 5 + Math.random() * 13, an = -1.57 + (Math.random() - 0.5) * 1.5;
+                x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(an) * len * 0.4 + (Math.random() - 0.5) * 3, py + Math.sin(an) * len * 0.5, px + Math.cos(an) * len, py + Math.sin(an) * len);
+              }
+              x.stroke();
+            });
+            x.globalAlpha = 1; const im = x.getImageData(0, 0, 1024, 1024), d = im.data;
+            for (let q = 0; q < d.length; q += 4) { const nn = (Math.random() - 0.5) * 36; d[q] += nn; d[q + 1] += nn * 1.1; d[q + 2] += nn * 0.7; }
+            x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(110, 110); t.anisotropy = 8; return t;
+          };
+          const nz = (x, z) => Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.013 + 0.3) * 0.5 + Math.sin(x * 0.027 - z * 0.021 + 2.1) * 0.3 + Math.sin(x * 0.061 + z * 0.05) * 0.15 + Math.cos(x * 0.113 - z * 0.097 + 0.7) * 0.08;
+          const hfn = (x, z) => { const az = Math.abs(z), w = ez(ss(7.5, 18, az)), big = ez(ss(16, 110, az)) * (7 + 16 * (nz(x * 0.55 + 40, z * 0.5) * 0.5 + 0.5)), rip = ez(ss(6, 20, az)) * (0.3 * nz(x * 3.1 + 9, z * 3.1) + 0.15 * nz(x * 7.7, z * 7.7)); return w * (rip + big) - 0.03; };
+          const tg = new THREE.PlaneGeometry(760, 760, 220, 220); tg.rotateX(-Math.PI / 2);
+          (function () {
+            const pos = tg.attributes.position, col = [];
+            for (let i = 0; i < pos.count; i++) {
+              const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, hfn(x, z));
+              const n1 = nz(x * 1.7 + 5, z * 1.7) * 0.5 + 0.5, n2 = nz(x * 0.9, z * 0.9 + 11) * 0.5 + 0.5;
+              col.push(0.72 + 0.28 * n1, 0.8 + 0.2 * n1 - 0.06 * n2, 0.62 + 0.2 * n2);
+            }
+            tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); tg.computeVertexNormals();
+          })();
+          const gt = grass(), ground = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ color: 0xffffff, map: gt, bumpMap: gt, bumpScale: 0.9, vertexColors: true, roughness: 1, metalness: 0 }));
+          ground.receiveShadow = true; tsScene.add(ground);
+          (function () {
+            const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 1024);
+            g.addColorStop(0, '#1f56a8'); g.addColorStop(0.3, '#4f8fdc'); g.addColorStop(0.46, '#b9d6f0'); g.addColorStop(0.5, '#dbe9f5'); g.addColorStop(1, '#c9dcee');
+            x.fillStyle = g; x.fillRect(0, 0, 2048, 1024);
+            const sg = x.createRadialGradient(1300, 330, 0, 1300, 330, 330);
+            sg.addColorStop(0, 'rgba(255,246,222,.95)'); sg.addColorStop(0.12, 'rgba(255,240,205,.5)'); sg.addColorStop(1, 'rgba(255,240,205,0)');
+            x.fillStyle = sg; x.fillRect(0, 0, 2048, 1024);
+            const puff = (px, py, r, a, tone) => {
+              const q = x.createRadialGradient(px, py, 0, px, py, r);
+              q.addColorStop(0, 'rgba(' + tone + ',' + a + ')'); q.addColorStop(0.6, 'rgba(' + tone + ',' + a * 0.5 + ')'); q.addColorStop(1, 'rgba(' + tone + ',0)');
+              x.save(); x.translate(px, py); x.scale(1, 0.5); x.translate(-px, -py); x.fillStyle = q; x.beginPath(); x.arc(px, py, r, 0, 6.3); x.fill(); x.restore();
+            };
+            for (let k = 0; k < 46; k++) {
+              const cx2 = 80 + Math.random() * 1880, cy2 = 150 + Math.random() * 340, sz = 0.6 + Math.random() * 1.1;
+              for (let j = 0; j < 26; j++) { const ox = (Math.random() - 0.5) * 210 * sz, oy = (Math.random() - 0.5) * 50 * sz, r = (26 + Math.random() * 50) * sz; puff(cx2 + ox, cy2 + oy + r * 0.18, r, 0.13, '150,168,196'); }
+              for (let j = 0; j < 30; j++) { const ox = (Math.random() - 0.5) * 200 * sz, oy = (Math.random() - 0.5) * 46 * sz, r = (24 + Math.random() * 48) * sz; puff(cx2 + ox, cy2 + oy - r * 0.12, r, 0.32, '255,255,255'); }
+            }
+            const t = new THREE.CanvasTexture(c);
+            const d = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
+            d.renderOrder = -1; tsScene.add(d);
+          })();
+          const lane = new THREE.Mesh(new THREE.PlaneGeometry(500, 8.6), new THREE.MeshStandardMaterial({ color: 0xb4b4b4, map: at, bumpMap: at, bumpScale: 1.2, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+          lane.rotation.x = -Math.PI / 2; lane.position.y = 0.002; lane.receiveShadow = true; tsScene.add(lane);
+          const tsCar = new THREE.Group(); tsScene.add(tsCar);
+          if (THREE.GLTFLoader) {
+            new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', gltf => {
+              const m = gltf.scene;
+              m.traverse(o => {
+                if (o.isMesh) {
+                  o.castShadow = o.receiveShadow = true;
+                  if (o.material) {
+                    o.material.envMap = tsScene.environment;
+                    if (/PaintTNR/i.test(o.material.name || '')) {
+                      o.material.color.setHex(0xe0101c); o.material.metalness = 0.55; o.material.roughness = 0.2;
+                      if ('clearcoat' in o.material) { o.material.clearcoat = 1.0; o.material.clearcoatRoughness = 0.06; }
+                    }
+                  }
+                }
+              });
+              const b = new THREE.Box3().setFromObject(m), sz = new THREE.Vector3(), ct = new THREE.Vector3();
+              b.getSize(sz); b.getCenter(ct);
+              const s = 4.6 / Math.max(sz.x, sz.y, sz.z || 1);
+              m.scale.setScalar(s); m.rotation.y = Math.PI / 2;
+              m.position.set(-ct.z * s, -b.min.y * s, ct.x * s);
+              tsCar.add(m);
+            });
+          }
+          let T = 0, prevX = -17, prevV = 0, pitch = 0, last = performance.now(), tsVis = false, started = false;
+          const LOOP = 6.4;
+          const MODES = [
+            { f: T => { const x = Math.sin(T * 0.23) * 1.1, z = Math.sin(T * 0.17 + 1) * 0.7, h = 19 + Math.sin(T * 0.13) * 0.7; return { p: [x, h, z + 1.2], l: [x * 0.55, 0, z * 0.55], fov: 38, up: [0, 0, -1] }; } },
+            { f: T => { const a = T * 0.4; return { p: [Math.sin(a) * 11, 8, Math.cos(a) * 11], l: [0, 0.3, 0], fov: 40, up: [0, 1, 0] }; } },
+            { f: T => { const k = Math.sin(T * 0.3) * 0.5; return { p: [7 + k, 1.2, 3.6 + k * 0.5], l: [0, 0.5, 0], fov: 52, up: [0, 1, 0] }; } },
+            { f: (T, t, cx) => { const tx = cl(cx, -6, 6); return { p: [tx * 0.9, 2.4, 9.5], l: [tx, 0.6, 0], fov: 36, up: [0, 1, 0] }; } },
+            { f: (T, t, cx) => { const k = Math.sin(T * 0.5) * 0.25; return { p: [cx + 2.9 + k, 0.9, 3.3 + k], l: [cx + 1.7, 0.3, 0.95], fov: 34, up: [0, 1, 0] }; } },
+            { f: T => { const h = 3 + 7 * (0.5 + 0.5 * Math.sin(T * 0.35 - 1.2)); return { p: [Math.sin(T * 0.2) * 5, h + 1, 9 - h * 0.35], l: [0, 0.4, 0], fov: 40, up: [0, 1, 0] }; } },
+            { f: T => ({ p: [Math.sin(T * 0.5) * 8, 2.2, 7.5], l: [0, 0.5, 0], fov: 42, up: [0, 1, 0] }) },
+            { f: T => { const d = 6 + 5 * (0.5 + 0.5 * Math.sin(T * 0.6)); return { p: [d * 0.5, d * 0.32, d * 0.8], l: [0, 0.5, 0], fov: 2 * Math.atan(2.6 / d) * 57.2958, up: [0, 1, 0] }; } }
+          ];
+          const curP = new THREE.Vector3(0, 19, 1.2), curL = new THREE.Vector3(), curUp = new THREE.Vector3(0, 0, -1), tV = new THREE.Vector3();
+          let curFov = 38, post = null;
+          try {
+            if (tsRend.capabilities.isWebGL2 || tsRend.extensions.get('WEBGL_depth_texture')) {
+              const rt = new THREE.WebGLRenderTarget(8, 8, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat });
+              rt.depthTexture = new THREE.DepthTexture(8, 8); rt.depthTexture.type = THREE.UnsignedIntType;
+              const mat = new THREE.ShaderMaterial({
+                depthTest: false, depthWrite: false,
+                uniforms: { tColor: { value: null }, tDepth: { value: null }, texel: { value: new THREE.Vector2(1 / 800, 1 / 500) }, cameraNear: { value: 0.5 }, cameraFar: { value: 2000 }, focus: { value: 20 }, range: { value: 12 }, maxR: { value: 9 }, projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() }, mistColor: { value: new THREE.Vector3(0.48, 0.56, 0.65) } },
+                vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+                fragmentShader: 'uniform sampler2D tColor,tDepth;uniform vec2 texel;uniform float cameraNear,cameraFar,focus,range,maxR;uniform mat4 projInv,camWorld;uniform vec3 mistColor;varying vec2 vUv;float viewZ(float d){float z=d*2.-1.;return (2.*cameraNear*cameraFar)/(cameraFar+cameraNear-z*(cameraFar-cameraNear));}float coc(vec2 uv){float d=texture2D(tDepth,uv).x;float z=d>=.9999?cameraFar:viewZ(d);float c=smoothstep(0.,1.,(z-focus-range)/(range*2.));float e=smoothstep(.45,1.05,length((uv-.5)*vec2(1.5,1.)));return max(c,e*.3);}void main(){vec3 col=texture2D(tColor,vUv).rgb;float c0=coc(vUv);vec3 acc=(col+texture2D(tColor,vUv+vec2(.6,.6)*texel).rgb+texture2D(tColor,vUv+vec2(-.6,.6)*texel).rgb+texture2D(tColor,vUv+vec2(.6,-.6)*texel).rgb+texture2D(tColor,vUv+vec2(-.6,-.6)*texel).rgb)/5.;if(c0>.01){acc=vec3(0.);float ws=0.;for(int i=0;i<28;i++){float fi=float(i);float r=sqrt((fi+.5)/28.);float a=fi*2.39996;vec2 uv=vUv+vec2(cos(a),sin(a))*r*c0*maxR*texel;float cs=coc(uv);float w=.12+cs;acc+=texture2D(tColor,uv).rgb*w;ws+=w;}acc/=ws;}float d=texture2D(tDepth,vUv).x;vec4 v=projInv*vec4(vUv*2.-1.,d*2.-1.,1.);v/=v.w;vec3 wp=(camWorld*v).xyz;vec3 cp=camWorld[3].xyz;vec3 dir=normalize(wp-cp);float dist=length(wp-cp);float ground=(1.-exp(-dist*.006))*exp(-max(wp.y,0.)*.12);float hor=d>=.9999?exp(-abs(dir.y)*6.)*.6:0.;float m=clamp(ground*.9+hor,0.,.88);acc=mix(acc,mistColor,m);gl_FragColor=vec4(acc,1.);}'
+              });
+              const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
+              const ps = new THREE.Scene(); ps.add(quad);
+              post = { rt, mat, scene: ps, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+            }
+          } catch { post = null; }
+          const fwd = new THREE.Vector3(), tmpV = new THREE.Vector3(), camRight = new THREE.Vector3();
+          let tsMx = 0, tsMy = 0, tsTx = 0, tsTy = 0, tsGyro = false, tsBaseB = null, tsBaseG = null;
+          tsEl.addEventListener('pointermove', e => {
+            if (tsGyro || e.pointerType === 'touch') return;
+            const r = tsEl.getBoundingClientRect();
+            tsTx = cl(((e.clientX - r.left) / r.width - 0.5) * 2, -1, 1);
+            tsTy = cl(((e.clientY - r.top) / r.height - 0.5) * 2, -1, 1);
+          }, { passive: true });
+          tsEl.addEventListener('pointerleave', () => { if (!tsGyro) { tsTx = 0; tsTy = 0; } });
+          const startTsTilt = () => window.addEventListener('deviceorientation', e => {
+            if (e.gamma == null || e.beta == null) return;
+            tsGyro = true;
+            if (tsBaseB === null) { tsBaseB = e.beta; tsBaseG = e.gamma; }
+            tsTx = cl((e.gamma - tsBaseG) / 30, -1, 1);
+            tsTy = cl((e.beta - tsBaseB) / 30, -1, 1);
+          }, { passive: true });
+          if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            tsEl.addEventListener('touchstart', () => {
+              DeviceOrientationEvent.requestPermission().then(p => { if (p === 'granted') startTsTilt(); }).catch(() => {});
+            }, { once: true, passive: true });
+          } else if ('DeviceOrientationEvent' in window) startTsTilt();
+          const updateTs = (t, dt, Tcam) => {
+            const carX = -17 * (1 - eo(ss(0, 2.4, t)));
+            const v = dt > 0 ? (carX - prevX) / dt : 0, acc = dt > 0 ? (v - prevV) / dt : 0; prevX = carX; prevV = v;
+            pitch = mix(pitch, cl(acc * 0.0016, -0.035, 0.035), 0.15);
+            tsCar.position.set(carX, 0, 0); tsCar.rotation.z = pitch;
+            tsMx += (tsTx - tsMx) * 0.08; tsMy += (tsTy - tsMy) * 0.08;
+            const nM = MODES.length, m = MODES[((Math.floor(Tcam / LOOP) % nM) + nM) % nM], r = m.f(Tcam, t, carX), k = dt > 0 ? 1 - Math.exp(-dt * 4) : 1;
+            curP.lerp(tV.set(r.p[0], r.p[1], r.p[2]), k); curL.lerp(tV.set(r.l[0], r.l[1], r.l[2]), k);
+            curUp.lerp(tV.set(r.up[0], r.up[1], r.up[2]), k).normalize(); curFov = mix(curFov, r.fov, k);
+            tsCam.up.copy(curUp); tsCam.position.copy(curP); tsCam.lookAt(curL);
+            tsCam.getWorldDirection(fwd); camRight.crossVectors(fwd, curUp).normalize();
+            tsCam.position.addScaledVector(camRight, tsMx * 2.2).addScaledVector(curUp, -tsMy * 1.1);
+            tsCam.lookAt(curL);
+            if (Math.abs(tsCam.fov - curFov) > 0.01) { tsCam.fov = curFov; tsCam.updateProjectionMatrix(); }
+          };
+          const drawTs = () => {
+            if (!post) { tsRend.render(tsScene, tsCam); return; }
+            tsRend.setRenderTarget(post.rt); tsRend.render(tsScene, tsCam); tsRend.setRenderTarget(null);
+            const u = post.mat.uniforms; tsCam.updateMatrixWorld(); tsCam.getWorldDirection(fwd);
+            tmpV.set(tsCar.position.x, 0.3, 0).sub(tsCam.position); const f = Math.max(tmpV.dot(fwd), 4);
+            u.tColor.value = post.rt.texture; u.tDepth.value = post.rt.depthTexture;
+            u.projInv.value.copy(tsCam.projectionMatrixInverse); u.camWorld.value.copy(tsCam.matrixWorld);
+            u.cameraNear.value = tsCam.near; u.cameraFar.value = tsCam.far; u.focus.value = f; u.range.value = Math.max(6, f * 0.7);
+            tsRend.render(post.scene, post.cam);
+          };
+          const resizeTs = () => {
+            if (!document.getElementById('top-shot')) return;
+            const w = tsEl.clientWidth, h = tsEl.clientHeight; if (!w || !h) return;
+            tsRend.setSize(w, h, false); tsCam.aspect = w / h; tsCam.updateProjectionMatrix();
+            if (post) {
+              const k = tsRend.getPixelRatio() >= 2 ? 1.25 : 1.5, sw = Math.max(2, Math.round(w * tsRend.getPixelRatio() * k)), sh = Math.max(2, Math.round(h * tsRend.getPixelRatio() * k));
+              post.rt.setSize(sw, sh); post.mat.uniforms.texel.value.set(1 / sw, 1 / sh); post.mat.uniforms.maxR.value = Math.max(5, sh / 55);
+            }
+          };
+          const tsIo = window.IntersectionObserver ? new IntersectionObserver(es => {
+            tsVis = es[0].isIntersecting;
+            if (tsVis && !started) { started = true; last = performance.now(); }
+          }, { rootMargin: '120px' }) : null;
+          if (tsIo) tsIo.observe(tsEl); else tsVis = true;
+          window.addEventListener('resize', resizeTs); resizeTs();
+          if (reduceTs) { updateTs(6, 0, 0); drawTs(); }
+          else (function tsFrame(now) {
+            if (!document.getElementById('top-shot')) {
+              if (tsIo) tsIo.disconnect(); window.removeEventListener('resize', resizeTs);
+              if (post) post.rt.dispose(); tsRend.dispose(); return;
+            }
+            const dt = Math.max(0, Math.min((now - last) / 1000, 0.05)); last = now;
+            if (tsVis && !document.hidden) { T += dt; updateTs(T, dt, T); drawTs(); }
+            requestAnimationFrame(tsFrame);
+          })(performance.now());
+        } catch {}
+      }
     },
     shop: async (cat, q, rare) => {
       const l = await api('/products?' + new URLSearchParams({ ...(cat ? { category: cat } : {}), ...(q ? { q } : {}), ...(rare ? { limited: 1 } : {}) }));
@@ -618,9 +889,24 @@ function client() {
       if (!window.Razorpay) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load Razorpay')); document.body.appendChild(s); });
       const o = await api('/orders', 'POST', { items: cart, code, address: d });
       new Razorpay({ key: o.key, amount: o.amount, currency: 'INR', name: 'Pit Stop', order_id: o.rzp, prefill: { name: d.name, contact: d.phone, email: user.email }, theme: { color: '#111111' }, handler: async r => { try { await api('/orders/verify', 'POST', { orderId: o.orderId, ...r }); cart = []; save(); location.hash = '#/order/' + o.orderId; } catch (x) { document.getElementById('err').textContent = x.message; } } }).open(); }); },
-    login: async () => { app.innerHTML = '<h1>Log in</h1>'; form('lf', inp('email', 'Email', 'email', '', 'required') + inp('password', 'Password', 'password', '', 'required'), 'Log in', async d => { const r = await api('/auth/login', 'POST', d); localStorage.tok = r.token; await boot(); location.hash = '#/account'; }); app.insertAdjacentHTML('beforeend', '<div id="g-btn" style="margin-top:16px"></div><p><a href="#/register">Create account</a> · <a href="#/forgot">Forgot password?</a></p>'); renderGoogleBtn(); },
-    register: async () => { app.innerHTML = '<h1>Create account</h1>'; form('rf', inp('name', 'Name', 'text', '', 'required') + inp('email', 'Email', 'email', '', 'required') + inp('password', 'Password (8+)', 'password', '', 'required minlength="8"'), 'Sign up', async d => { const r = await api('/auth/register', 'POST', d); localStorage.tok = r.token; await boot(); location.hash = '#/account'; }); app.insertAdjacentHTML('beforeend', '<div id="g-btn" style="margin-top:16px"></div><p><a href="#/login">Already have an account? Log in</a></p>'); renderGoogleBtn(); },
-    forgot: async () => { app.innerHTML = '<h1>Forgot password</h1>'; form('ff', inp('email', 'Email', 'email', '', 'required'), 'Send reset link', async d => { await api('/auth/forgot', 'POST', d); document.getElementById('err').textContent = 'If that email exists, a link is on its way.'; }); },
+    login: async () => {
+      app.innerHTML = `<div class="auth-wrap"><div class="auth-card"><h1>Sign in</h1><div id="auth-f"></div>${window.__G_CID ? '<div class="auth-div">or</div><div id="g-btn" class="auth-g"></div>' : ''}<p class="auth-links"><a href="#/register">Create account</a><span>·</span><a href="#/forgot">Forgot password?</a></p></div></div>`;
+      const box = document.getElementById('auth-f');
+      box.innerHTML = `<form id="lf">${inp('email', 'Email', 'email', '', 'required placeholder="you@example.com"')}${inp('password', 'Password', 'password', '', 'required placeholder="••••••••"')}<p class="err" id="err"></p><button class="btn">Sign in</button></form>`;
+      document.getElementById('lf').onsubmit = async e => { e.preventDefault(); try { const r = await api('/auth/login', 'POST', Object.fromEntries(new FormData(e.target))); localStorage.tok = r.token; await boot(); location.hash = '#/account'; } catch (x) { document.getElementById('err').textContent = x.message; } };
+      renderGoogleBtn();
+    },
+    register: async () => {
+      app.innerHTML = `<div class="auth-wrap"><div class="auth-card"><h1>Create account</h1><div id="auth-f"></div>${window.__G_CID ? '<div class="auth-div">or</div><div id="g-btn" class="auth-g"></div>' : ''}<p class="auth-links"><a href="#/login">Already have an account? Sign in</a></p></div></div>`;
+      const box = document.getElementById('auth-f');
+      box.innerHTML = `<form id="rf">${inp('name', 'Full name', 'text', '', 'required placeholder="Your name"')}${inp('email', 'Email', 'email', '', 'required placeholder="you@example.com"')}${inp('password', 'Password (8+ chars)', 'password', '', 'required minlength="8" placeholder="At least 8 characters"')}<p class="err" id="err"></p><button class="btn">Create account</button></form>`;
+      document.getElementById('rf').onsubmit = async e => { e.preventDefault(); try { const r = await api('/auth/register', 'POST', Object.fromEntries(new FormData(e.target))); localStorage.tok = r.token; await boot(); location.hash = '#/account'; } catch (x) { document.getElementById('err').textContent = x.message; } };
+      renderGoogleBtn();
+    },
+    forgot: async () => {
+      app.innerHTML = `<div class="auth-wrap"><div class="auth-card"><h1>Reset password</h1><form id="ff">${inp('email', 'Email', 'email', '', 'required placeholder="you@example.com"')}<p class="err" id="err"></p><button class="btn">Send reset link</button></form><p class="auth-links"><a href="#/login">Back to sign in</a></p></div></div>`;
+      document.getElementById('ff').onsubmit = async e => { e.preventDefault(); try { await api('/auth/forgot', 'POST', Object.fromEntries(new FormData(e.target))); document.getElementById('err').textContent = 'If that email exists, a link is on its way.'; } catch (x) { document.getElementById('err').textContent = x.message; } };
+    },
     reset: async t => { app.innerHTML = '<h1>New password</h1>'; form('pf', inp('password', 'New password', 'password', '', 'required minlength="8"'), 'Save', async d => { await api('/auth/reset', 'POST', { token: t, password: d.password }); location.hash = '#/login'; }); },
     account: async () => { if (!user) return (location.hash = '#/login'); const o = await api('/orders/mine'), a = user.address || {}; app.innerHTML = `<h1>Hello, ${esc(user.name.split(' ')[0])}</h1><p><a href="#" onclick="A.logout();return false">Log out</a>${user.role === 'admin' ? ' · <a href="#/admin">Admin dashboard</a>' : ''}</p><h2>Orders</h2>${o.map(x => `<div class="row"><a href="#/order/${x._id}">#${x._id.slice(-6).toUpperCase()}</a><span>${new Date(x.createdAt).toLocaleDateString('en-IN')}</span><span>${inr(x.total)}</span>${steps(x.status)}</div>`).join('') || '<p class="muted">No orders yet.</p>'}<h2>Profile & saved address</h2>`; form('af', inp('name', 'Name', 'text', user.name) + ['phone', 'line1', 'city', 'state', 'pincode'].map(k => inp(k, k, 'text', a[k])).join(''), 'Save', async d => { const { name, ...address } = d; user = await api('/me', 'PUT', { name, address: { name, ...address } }); document.getElementById('err').textContent = 'Saved'; }); },
     order: async id => {
@@ -1042,9 +1328,9 @@ function client() {
     const el = document.getElementById('car'), sp = document.getElementById('space'), bg = document.getElementById('bg-collage');
     const heroBox = (w, h) => {
       const mob = w < 640;
-      const fw = mob ? Math.min(185, Math.max(135, w * 0.40)) : Math.min(280, Math.max(185, w * 0.21));
-      const fh = h * (mob ? 0.48 : 0.56);
-      const fx = (w - fw) / 2, fy = (h - fh) / 2;
+      const fw = mob ? Math.min(320, w * 0.84) : Math.min(540, w * 0.48);
+      const fh = h * (mob ? 0.14 : 0.16);
+      const fx = (w - fw) / 2, fy = h * 0.58;
       return { mob, fw, fh, fx, fy };
     };
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1059,56 +1345,7 @@ function client() {
         bg.width = w * dpr; bg.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-        const elapsed = bgDone ? 1500 : (seqStart ? performance.now() - seqStart : 0);
-        const pBox = bgDone ? 1 : easeOut(elapsed / 550);
-        const pText = bgDone ? 1 : easeOut((elapsed - 950) / 450);
-        if (elapsed >= 1500) bgDone = true;
-        // Step 1: Solid black centered vertical frame + vertical divider line
-        const { mob, fw, fh, fx, fy } = heroBox(w, h);
-        if (pBox > 0) {
-          const curH = fh * pBox, curY = fy + (fh - curH) * 0.5;
-          // 3D perspective corner lines from the frame corners to the viewport corners
-          ctx.save();
-          ctx.strokeStyle = '#111'; ctx.lineWidth = mob ? 3 : 4; ctx.lineCap = 'round';
-          const corners = [[fx, curY, 0, 0], [fx + fw, curY, w, 0], [fx, curY + curH, 0, h], [fx + fw, curY + curH, w, h]];
-          ctx.beginPath();
-          for (const [x0, y0, x1, y1] of corners) {
-            ctx.moveTo(x0, y0);
-            ctx.lineTo(x0 + (x1 - x0) * pBox, y0 + (y1 - y0) * pBox);
-          }
-          ctx.stroke();
-          ctx.restore();
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
-          ctx.fillStyle = '#000'; ctx.fillRect(fx, curY, fw, curH);
-          ctx.restore();
-          ctx.save();
-          ctx.strokeStyle = 'rgba(17,17,17,0.45)'; ctx.lineWidth = 1.5;
-          const lineSpan = Math.max(0, (fh - 24) * pBox);
-          ctx.beginPath(); ctx.moveTo(fx + fw + (mob ? 12 : 16), fy + 12); ctx.lineTo(fx + fw + (mob ? 12 : 16), fy + 12 + lineSpan); ctx.stroke();
-          ctx.restore();
-        }
-        // Step 3: Vertical "PIT STOP" + tagline along right edge of the frame
-        if (pText > 0) {
-          const yOff = (1 - pText) * 18;
-          ctx.save();
-          ctx.globalAlpha = pText;
-          ctx.save();
-          ctx.translate(fx + fw + (mob ? 23 : 30), fy + fh * 0.5 + yOff);
-          ctx.rotate(Math.PI / 2);
-          ctx.fillStyle = 'rgba(17,17,17,0.72)';
-          ctx.font = `italic 400 ${mob ? 10 : 12}px Georgia, serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('small scale. serious passion.', 0, 0);
-          ctx.restore();
-          ctx.translate(fx + fw + (mob ? 46 : 60), fy + fh * 0.5 + yOff);
-          ctx.rotate(Math.PI / 2);
-          ctx.fillStyle = '#111';
-          ctx.font = `800 ${Math.round(Math.min(mob ? 32 : 44, fh * 0.11))}px Archivo, sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('PIT STOP', 0, 0);
-          ctx.restore();
-        }
+        bgDone = true;
       };
       window.addEventListener('resize', drawBg); drawBg();
     }
@@ -1159,12 +1396,10 @@ function client() {
       const fitCar = () => {
         const box = el.parentElement; if (!box) return;
         const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
-        const sw = sp.clientWidth, sh = sp.clientHeight;
+        const sw = sp.clientWidth;
         camera.fov = sw < 640 ? 48 : 38;
         renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-        const { fw, fx } = heroBox(sw, sh);
-        const rightClip = Math.max(0, (sw + w) / 2 - (fx + fw));
-        box.style.clipPath = `inset(0px ${rightClip}px 0px 0px)`;
+        box.style.clipPath = 'none';
       };
       window.addEventListener('resize', fitCar); fitCar();
       let pivot = null;
@@ -1176,21 +1411,29 @@ function client() {
               o.material.envMap = scene.environment;
               o.material.envMapIntensity = 1.35;
               if (/PaintTNR/i.test(o.material.name || '')) {
-                o.material.color.setHex(0xa80810);
-                o.material.metalness = 0.65;
-                o.material.roughness = 0.16;
-                if ('clearcoat' in o.material) { o.material.clearcoat = 1.0; o.material.clearcoatRoughness = 0.04; }
+                o.material.color.setHex(0xe0101c);
+                o.material.metalness = 0.55;
+                o.material.roughness = 0.2;
+                if ('clearcoat' in o.material) { o.material.clearcoat = 1.0; o.material.clearcoatRoughness = 0.06; }
               }
               o.material.needsUpdate = true;
             }
           });
           const b = new THREE.Box3().setFromObject(m), sz = new THREE.Vector3(), ct = new THREE.Vector3();
           b.getSize(sz); b.getCenter(ct);
-          const s = 1.75 / Math.max(sz.x, sz.y, sz.z || 1);
+          const s = 2.0 / Math.max(sz.x, sz.y, sz.z || 1);
           m.scale.setScalar(s);
           m.position.set(-ct.x * s, -ct.y * s, -ct.z * s);
           pivot = new THREE.Group(); pivot.add(m);
-          pivot.position.set(-0.05, -0.32, 0.25);
+          // 3D black horizontal surface directly beneath the car tyres, aligned with the car's angle
+          const minY = (b.min.y - ct.y) * s, pw = sz.x * s * 1.48, pd = sz.z * s * 1.24;
+          const plinth = new THREE.Mesh(
+            new THREE.BoxGeometry(pw, 0.065, pd),
+            new THREE.MeshPhysicalMaterial({ color: 0x060608, roughness: 0.08, metalness: 0.45, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 1.0, envMap: scene.environment, envMapIntensity: 1.15 })
+          );
+          plinth.position.set(0, minY - 0.0325, 0);
+          pivot.add(plinth);
+          pivot.position.set(0, -0.14, 0.25);
           pivot.rotation.y = -0.85;
           scene.add(pivot);
           fitCar();
