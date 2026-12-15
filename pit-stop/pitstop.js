@@ -315,7 +315,9 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 function client() {
   const app = document.getElementById('app'), inr = n => '₹' + Number(n || 0).toLocaleString('en-IN'), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const CATS = ['Supercars', 'Classic Cars', 'JDM Legends', 'Muscle Cars', 'Formula Racing', 'Vintage Collectibles', 'Limited Editions', 'Off-Road Machines'], STEPS = ['confirmed', 'packed', 'shipped', 'delivered'];
-  let user = null, cart = JSON.parse(localStorage.cart || '[]'), code = localStorage.code || '', cp = null;
+  let user = null, cart = JSON.parse(localStorage.cart || '[]'), code = localStorage.code || '', cp = null, carGltfP = null;
+  const loadCarGltf = () => carGltfP || (carGltfP = new Promise((ok, no) => new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', ok, undefined, no)));
+  const isLowEnd = () => (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || window.innerWidth < 768;
   const api = async (p, m = 'GET', b) => { const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.tok || '') }, body: b && JSON.stringify(b) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
   const save = () => { localStorage.cart = JSON.stringify(cart); const cc = document.getElementById('cc'); if (cc) cc.textContent = cart.reduce((a, c) => a + c.qty, 0); };
   const stock = p => p.stock < 1 ? 'Sold out' : p.stock < 5 ? 'Only ' + p.stock + ' left' : 'In stock';
@@ -509,9 +511,13 @@ function client() {
           }, { once: true, passive: true });
         } else if ('DeviceOrientationEvent' in window) onOrient();
         if (window.THREE && THREE.GLTFLoader) {
-          try {
-            hRend = new THREE.WebGLRenderer({ canvas: hc, antialias: true, alpha: true, powerPreference: 'high-performance' });
-            hRend.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          let hInit = false, lastH = 0, needH = true;
+          const low = isLowEnd();
+          const initHang3d = () => {
+            if (hInit) return; hInit = true;
+            try {
+              hRend = new THREE.WebGLRenderer({ canvas: hc, antialias: !low, alpha: true, powerPreference: 'high-performance' });
+              hRend.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
             hRend.setClearColor(0x000000, 0);
             hRend.outputEncoding = THREE.sRGBEncoding;
             hRend.toneMapping = THREE.ACESFilmicToneMapping;
@@ -554,10 +560,12 @@ function client() {
                 rope.quaternion.setFromUnitVectors(upVec, tmpDir.normalize());
               }
             };
-            new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', gltf => {
-              const m = gltf.scene;
+            loadCarGltf().then(gltf => {
+              if (!document.getElementById('hang-stage')) return;
+              const m = gltf.scene.clone();
               m.traverse(o => {
                 if (o.isMesh && o.material) {
+                  o.material = o.material.clone();
                   o.material.envMap = hScene.environment;
                   o.material.envMapIntensity = 1.35;
                   if (/PaintTNR/i.test(o.material.name || '')) {
@@ -597,38 +605,47 @@ function client() {
               carTilt.rotation.x = 15 * Math.PI / 180; // Nose down (+Z pitches down)
               hPivot.position.set(0, 0.08, 0);
               hPivot.rotation.y = Math.PI * 0.28; // Front-right 3/4 view
-              fitHang(); hPivot.updateMatrixWorld(true); updateRopes(); hRend.render(hScene, hCam);
-            });
+              fitHang(); hPivot.updateMatrixWorld(true); updateRopes(); needH = true; hRend.render(hScene, hCam);
+            }).catch(() => {});
           } catch {}
+          };
+          const hLazy = window.IntersectionObserver ? new IntersectionObserver(es => {
+            if (es[0].isIntersecting) { hLazy.disconnect(); initHang3d(); }
+          }, { rootMargin: '350px' }) : null;
+          if (hLazy) hLazy.observe(st); else initHang3d();
         }
-        (function f() {
+        (function f(now) {
           if (!document.getElementById('hang-stage')) { if (io) io.disconnect(); if (hRend) hRend.dispose(); return; }
           if (vis && !document.hidden) {
-            const px = cx, py = cy; cx += (tx - cx) * 0.09; cy += (ty - cy) * 0.09;
-            vz += -0.05 * az - 0.06 * vz - (cy - py) * 0.05; az = cl(az + vz, -5, 5);
-            vx += -0.05 * ax - 0.06 * vx + (cx - px) * 0.05; ax = cl(ax + vx, -3.5, 3.5);
-            if (hPivot && hRend) {
-              hPivot.rotation.y = Math.PI * 0.28 + (cy / 24) * 0.34;
-              hPivot.rotation.x = (cx / 12) * 0.12 + (ax / 3.5) * 0.05;
-              hPivot.rotation.z = -(az / 5) * 0.07;
-              hPivot.updateMatrixWorld(true);
-              if (hRopes.length) {
-                const hookPos = new THREE.Vector3(0, 3.6, 0), upVec = new THREE.Vector3(0, 1, 0), tmpW = new THREE.Vector3(), tmpDir = new THREE.Vector3(), tmpMid = new THREE.Vector3();
-                for (const { anchor, rope } of hRopes) {
-                  anchor.getWorldPosition(tmpW);
-                  tmpDir.subVectors(hookPos, tmpW);
-                  const len = tmpDir.length();
-                  tmpMid.addVectors(tmpW, hookPos).multiplyScalar(0.5);
-                  rope.position.copy(tmpMid);
-                  rope.scale.set(1, len, 1);
-                  rope.quaternion.setFromUnitVectors(upVec, tmpDir.normalize());
+            const moving = Math.abs(tx - cx) > 0.015 || Math.abs(ty - cy) > 0.015 || Math.abs(az) > 0.015 || Math.abs(ax) > 0.015 || Math.abs(vz) > 0.005 || Math.abs(vx) > 0.005;
+            if ((moving || needH) && (!isLowEnd() || now - lastH >= 32)) {
+              lastH = now; needH = false;
+              const px = cx, py = cy; cx += (tx - cx) * 0.09; cy += (ty - cy) * 0.09;
+              vz += -0.05 * az - 0.06 * vz - (cy - py) * 0.05; az = cl(az + vz, -5, 5);
+              vx += -0.05 * ax - 0.06 * vx + (cx - px) * 0.05; ax = cl(ax + vx, -3.5, 3.5);
+              if (hPivot && hRend) {
+                hPivot.rotation.y = Math.PI * 0.28 + (cy / 24) * 0.34;
+                hPivot.rotation.x = (cx / 12) * 0.12 + (ax / 3.5) * 0.05;
+                hPivot.rotation.z = -(az / 5) * 0.07;
+                hPivot.updateMatrixWorld(true);
+                if (hRopes.length) {
+                  const hookPos = new THREE.Vector3(0, 3.6, 0), upVec = new THREE.Vector3(0, 1, 0), tmpW = new THREE.Vector3(), tmpDir = new THREE.Vector3(), tmpMid = new THREE.Vector3();
+                  for (const { anchor, rope } of hRopes) {
+                    anchor.getWorldPosition(tmpW);
+                    tmpDir.subVectors(hookPos, tmpW);
+                    const len = tmpDir.length();
+                    tmpMid.addVectors(tmpW, hookPos).multiplyScalar(0.5);
+                    rope.position.copy(tmpMid);
+                    rope.scale.set(1, len, 1);
+                    rope.quaternion.setFromUnitVectors(upVec, tmpDir.normalize());
+                  }
                 }
+                hRend.render(hScene, hCam);
               }
-              hRend.render(hScene, hCam);
             }
           }
           requestAnimationFrame(f);
-        })();
+        })(performance.now());
       }
     },
     shop: async (cat, q, rare) => {
@@ -1130,8 +1147,9 @@ function client() {
     if (!window.THREE || !THREE.GLTFLoader || !el) return ready();
     const fb = setTimeout(ready, 4000);
     try {
-      const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
+      const low = isLowEnd();
+      const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setClearColor(0x000000, 0);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1159,28 +1177,30 @@ function client() {
       const k1 = new THREE.DirectionalLight(0xffffff, 0.65); k1.position.set(-6, 9, -4); scene.add(k1);
       const k2 = new THREE.DirectionalLight(0xdde8ff, 0.35); k2.position.set(6, 5, 4); scene.add(k2);
       const rim = new THREE.DirectionalLight(0xffffff, 0.4); rim.position.set(2, 4, -8); scene.add(rim);
-      let baseCamX = -0.25, baseCamY = 0.55, needDraw = true;
+      let baseCamX = -0.25, baseCamY = 0.55, lookX = 0, needDraw = true, lastHero = 0;
       const fitCar = () => {
         const box = el.parentElement; if (!box) return;
         const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
         const aspect = w / h, mob = sp.clientWidth < 640;
-        camera.fov = mob ? 42 : 38;
-        baseCamX = mob ? -0.05 : -0.25;
+        camera.fov = mob ? 44 : 38;
+        lookX = mob ? -0.14 : 0;
+        baseCamX = mob ? -0.18 : -0.25;
         baseCamY = mob ? 0.62 : 0.55;
-        const dist = aspect < 1 ? 3.55 / Math.max(aspect, 0.55) : 3.6;
+        const dist = aspect < 1 ? 4.05 / Math.max(aspect, 0.55) : 3.6;
         camera.position.set(baseCamX, baseCamY, dist);
-        camera.lookAt(0, -0.1, 0);
+        camera.lookAt(lookX, -0.1, 0);
         renderer.setSize(w, h, false); camera.aspect = aspect; camera.updateProjectionMatrix();
         box.style.clipPath = 'none';
         needDraw = true;
       };
       window.addEventListener('resize', fitCar); fitCar();
       let pivot = null;
-      new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', gltf => {
+      loadCarGltf().then(gltf => {
         try {
-          const m = gltf.scene;
+          const m = gltf.scene.clone();
           m.traverse(o => {
             if (o.isMesh && o.material) {
+              o.material = o.material.clone();
               o.material.envMap = scene.environment;
               o.material.envMapIntensity = 1.35;
               if (/PaintTNR/i.test(o.material.name || '')) {
@@ -1246,23 +1266,26 @@ function client() {
           } else if ('DeviceOrientationEvent' in window) {
             startTilt();
           }
-          (function loop() {
+          (function loop(now) {
             if (sp && sp.style.display !== 'none' && !document.hidden && window.scrollY < sp.offsetHeight) {
               if (!reduce && pivot && (needDraw || Math.abs(tx - mx) > 0.0008 || Math.abs(ty - my) > 0.0008)) {
-                mx += (tx - mx) * 0.08; my += (ty - my) * 0.08;
-                pivot.rotation.y = -0.85 + mx * 0.24;
-                pivot.rotation.x = my * 0.09;
-                camera.position.x = baseCamX + mx * 0.14;
-                camera.position.y = baseCamY - my * 0.08;
-                camera.lookAt(0, -0.1, 0);
-                renderer.render(scene, camera);
-                needDraw = false;
+                if (!low || needDraw || now - lastHero >= 32) {
+                  lastHero = now;
+                  mx += (tx - mx) * 0.08; my += (ty - my) * 0.08;
+                  pivot.rotation.y = -0.85 + mx * 0.24;
+                  pivot.rotation.x = my * 0.09;
+                  camera.position.x = baseCamX + mx * 0.14;
+                  camera.position.y = baseCamY - my * 0.08;
+                  camera.lookAt(lookX, -0.1, 0);
+                  renderer.render(scene, camera);
+                  needDraw = false;
+                }
               } else if (needDraw) { renderer.render(scene, camera); needDraw = false; }
             }
             requestAnimationFrame(loop);
-          })();
+          })(performance.now());
         } catch (err) { console.error('3D setup error:', err); clearTimeout(fb); ready(); }
-      }, undefined, err => { console.error('3D load error:', err); clearTimeout(fb); ready(); });
+      }).catch(err => { console.error('3D load error:', err); clearTimeout(fb); ready(); });
     } catch (err) { console.error('WebGL error:', err); clearTimeout(fb); ready(); }
   }
   function renderGoogleBtn(tries = 0) {
