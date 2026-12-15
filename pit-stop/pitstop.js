@@ -317,7 +317,7 @@ function client() {
   const CATS = ['Supercars', 'Classic Cars', 'JDM Legends', 'Muscle Cars', 'Formula Racing', 'Vintage Collectibles', 'Limited Editions', 'Off-Road Machines'], STEPS = ['confirmed', 'packed', 'shipped', 'delivered'];
   let user = null, cart = JSON.parse(localStorage.cart || '[]'), code = localStorage.code || '', cp = null, carGltfP = null;
   const loadCarGltf = () => carGltfP || (carGltfP = new Promise((ok, no) => new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', ok, undefined, no)));
-  const isLowEnd = () => (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || window.innerWidth < 768;
+  const isLowEnd = () => (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
   const api = async (p, m = 'GET', b) => { const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.tok || '') }, body: b && JSON.stringify(b) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
   const save = () => { localStorage.cart = JSON.stringify(cart); const cc = document.getElementById('cc'); if (cc) cc.textContent = cart.reduce((a, c) => a + c.qty, 0); };
   const stock = p => p.stock < 1 ? 'Sold out' : p.stock < 5 ? 'Only ' + p.stock + ' left' : 'In stock';
@@ -515,8 +515,8 @@ function client() {
           const initHang3d = () => {
             if (hInit) return; hInit = true;
             try {
-              hRend = new THREE.WebGLRenderer({ canvas: hc, antialias: !low, alpha: true, powerPreference: 'high-performance' });
-              hRend.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+              hRend = new THREE.WebGLRenderer({ canvas: hc, antialias: true, alpha: true, powerPreference: 'high-performance' });
+              hRend.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             hRend.setClearColor(0x000000, 0);
             hRend.outputEncoding = THREE.sRGBEncoding;
             hRend.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1147,8 +1147,8 @@ function client() {
     const fb = setTimeout(ready, 4000);
     try {
       const low = isLowEnd();
-      const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !low, alpha: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+      const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setClearColor(0x000000, 0);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
