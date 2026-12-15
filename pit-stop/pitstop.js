@@ -126,8 +126,8 @@ app.post('/api/admin/coupons', adm, w(async (q, s) => s.json(await Coupon.create
 app.delete('/api/admin/coupons/:id', adm, w(async (q, s) => { await Coupon.findByIdAndDelete(q.params.id); s.json({ ok: 1 }); }));
 
 const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}body{margin:0;overflow-x:hidden;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#f5f5f5;background:#000}a{color:inherit}button,a,input,select{touch-action:manipulation}
-header{display:flex;align-items:center;gap:28px;padding:18px 5vw;border-bottom:1px solid #e5e5e5;position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);color:#111;backdrop-filter:blur(8px);flex-wrap:wrap}
-.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}nav a{text-decoration:none;color:#555}nav a:hover{color:#111}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-user"]{width:22px;height:22px}.nav-ico img[src*="icon-cart"]{width:28px;height:28px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#111;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}
+header{display:flex;align-items:center;gap:28px;padding:18px 2vw 18px 5vw;border-bottom:1px solid rgba(255,255,255,.16);position:sticky;top:0;z-index:10;background:#9e0b16;color:#fff;backdrop-filter:blur(8px);flex-wrap:wrap}
+.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#fff}nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}nav a{text-decoration:none;color:rgba(255,255,255,.86)}nav a:hover{color:#fff}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0) invert(1);opacity:.9;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-user"]{width:28px;height:28px}.nav-ico img[src*="icon-cart"]{width:28px;height:28px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#fff;color:#c8102e;border-radius:999px;padding:1px 6px;line-height:1.3}
 main{max-width:1100px;margin:0 auto;padding:6vh 5vw;min-height:70vh}main>*{animation:pgIn .24s ease-out both}@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(34px,7vw,80px);line-height:1.02;font-weight:600;letter-spacing:-.03em;margin:0 0 24px}h2{font-weight:600;font-size:24px;margin:48px 0 16px}
 .btn{display:inline-block;background:#fff;color:#000;border:1px solid #fff;padding:12px 26px;text-decoration:none;cursor:pointer;font:inherit}.btn:hover{background:#000;color:#fff}.btn.o{background:#000;color:#fff}.btn.o:hover{background:#fff;color:#000}.btn:disabled{opacity:.3}
@@ -152,7 +152,7 @@ form{display:grid;gap:14px;max-width:460px}label{display:grid;gap:4px;font-size:
 .auth-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:22px 0 0;font-size:13px;color:#777}
 .auth-links a{color:#111;text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
 .auth-links a:hover{border-bottom-color:#111}
-footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:12px 24px;padding:40px 5vw;border-top:1px solid #222;color:#888}footer a{text-decoration:none}footer a:hover{color:#fff}
+footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:12px 24px;padding:40px 5vw;border-top:1px solid rgba(255,255,255,.16);background:#9e0b16;color:rgba(255,255,255,.9)}footer a{text-decoration:none}footer a:hover{color:#fff}
 .adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:0 0 24px}
 .adm-stat{background:#0e0e0e;border:1px solid #222;border-radius:8px;padding:14px 16px}.adm-stat small{display:block;color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}.adm-stat b{font-size:20px;font-weight:700}
 .adm-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:22px;border-bottom:1px solid #222;scrollbar-width:none}.adm-tabs::-webkit-scrollbar{display:none}
@@ -165,14 +165,35 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .adm-track{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:none}.adm-track input{width:130px;flex:1 1 110px}
 .adm-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#1a1a1a;color:#ccc}.adm-pill.low{background:rgba(225,6,0,.18);color:#ff6b6b}
 .adm-cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-width:none;align-items:end}
-@media(max-width:760px){header{padding:12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}nav{margin:0 0 0 auto;width:auto;gap:10px 12px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}.space{height:min(76vh,560px);min-height:420px}.title{left:4vw;bottom:76px;font-size:clamp(30px,9vw,48px)}.hero-cta{left:4vw;right:4vw;bottom:20px}}
+@media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}.space{height:min(76vh,560px);min-height:420px}.title{left:4vw;bottom:76px;font-size:clamp(30px,9vw,48px)}.hero-cta{left:4vw;right:4vw;bottom:20px}}
 @media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:14px}.pg-grid{gap:1rem}.pg-card{padding:12px}.btn{padding:10px 18px;font-size:14px}}
 @media(max-width:350px){.grid{grid-template-columns:1fr}}
+.hm-feat{width:100vw;margin-left:calc(50% - 50vw);background:#fff;color:#111;padding:clamp(3rem,6vw,4.5rem) clamp(1.25rem,5vw,4rem);border-bottom:1px solid #ececec;font-family:"Instrument Sans",system-ui,sans-serif}
+.hm-feat-head{max-width:1200px;margin:0 auto 2rem;text-align:center}
+.hm-feat-eye{font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#9e0b16;margin:0 0 6px}
+.hm-feat-title{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-size:clamp(2.1rem,4.5vw,3.4rem);font-weight:900;text-transform:uppercase;line-height:.96;margin:0 0 10px;color:#9e0b16}
+.hm-feat-all{display:inline-block;font-size:13px;font-weight:600;color:#555;text-decoration:none;border-bottom:1px solid #ccc;padding-bottom:2px;transition:color .15s,border-color .15s}
+.hm-feat-all:hover{color:#111;border-color:#111}
+.hm-feat-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.hm-card{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid #e6e6e6;border-radius:12px;padding:12px;text-decoration:none;color:#111;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.hm-card:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(0,0,0,.08);border-color:#e10600}
+.hm-img{position:relative;aspect-ratio:4/3;background:#0a0a0c;border-radius:8px;overflow:hidden;display:grid;place-items:center;margin-bottom:12px}
+.hm-img img{width:100%;height:100%;object-fit:contain;transition:transform .35s ease}
+.hm-card:hover .hm-img img{transform:scale(1.06)}
+.hm-badge{position:absolute;top:10px;left:10px;background:#e10600;color:#fff;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px}
+.hm-card b{font-size:15px;font-weight:700;line-height:1.25;margin-bottom:4px;text-align:center}
+.hm-meta{font-size:12px;color:#666;text-align:center;margin-bottom:12px}
+.hm-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid #f0f0f0}
+.hm-price{font-size:15px;font-weight:700;color:#111}
+.hm-add{background:#111;color:#fff;border:0;border-radius:6px;padding:7px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+.hm-add:hover:not(:disabled){background:#e10600}.hm-add:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:960px){.hm-feat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+@media(max-width:460px){.hm-feat-grid{grid-template-columns:1fr}}
 .space{position:relative;width:100%;height:calc(100vh - 61px);min-height:520px;overflow:hidden;background:#fff;color:#111;font-family:Archivo,sans-serif}
 .bokeh-wrap{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:-6vh;padding:6vh 5vw 8vh;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#ffd6d6 0%,#fff 72%);color:#111}
 .ps-news+.bokeh-wrap{margin-top:0}
 .ps-news{--red:#e10600;--ink:#050304;--paper:#fff;color:#fff;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:0}
-.ab{--bg:#fff;--ink:#0b0b0b;--red:#e10600;--mute:#666;width:100vw;margin-left:calc(50% - 50vw);margin-bottom:-6vh;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.ab{--bg:#fff;--ink:#0b0b0b;--red:#9e0b16;--mute:#666;width:100vw;margin-left:calc(50% - 50vw);margin-bottom:-6vh;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;overflow-x:clip}
 .ab *{box-sizing:border-box}.ab h2,.ab h3,.ab h4{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;line-height:.96}:where(.ab ul,.ab ol){list-style:none;margin:0;padding:0}
 .ab-wrap{max-width:1160px;margin:0 auto;padding:clamp(4rem,8vw,7rem) clamp(1.25rem,6vw,4rem) 0;text-align:center}
 .ab-title{font-size:clamp(3.2rem,9vw,8.5rem);font-weight:900;text-transform:uppercase;max-width:14ch;margin:0 auto}
@@ -182,7 +203,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ab-feat p{margin:0 0 .9rem;color:var(--mute);font-size:.95rem}
 .ab-feat ul{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
 .ab-feat li{border:1px solid #0b0b0b40;padding:.45rem 1rem;font-size:.95rem}
-.ab-h{font-size:clamp(2.2rem,4.5vw,3.8rem);font-weight:900;text-transform:uppercase;margin:clamp(4rem,8vw,6.5rem) auto 2.5rem;text-align:center}
+.ab-h{font-size:clamp(2.2rem,4.5vw,3.8rem);font-weight:900;text-transform:uppercase;margin:clamp(4rem,8vw,6.5rem) auto 2.5rem;text-align:center;color:#9e0b16}
 .ab-scales{max-width:860px;margin:0 auto;text-align:center}
 .ab-scales li{display:grid;grid-template-columns:7rem 1fr 9rem;gap:1.5rem;align-items:center;padding:1.15rem 0;border-top:1px solid #0b0b0b26}
 .ab-scales li:last-child{border-bottom:1px solid #0b0b0b26}
@@ -194,7 +215,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ab-note{margin:1.25rem auto 0;color:var(--mute);font-size:.85rem;text-align:center}
 .ab-crit{max-width:860px;margin:0 auto;border-top:2px solid var(--ink);text-align:center}
 .ab-crit li{display:grid;grid-template-columns:1fr;gap:.45rem;padding:1.4rem 0;border-bottom:1px solid #0b0b0b26;justify-items:center}
-.ab-crit h4{font-size:clamp(1.8rem,3vw,2.5rem);font-weight:800;text-transform:uppercase;margin:0}
+.ab-crit h4{font-size:clamp(1.8rem,3vw,2.5rem);font-weight:800;text-transform:uppercase;margin:0;color:#9e0b16}
 .ab-crit p{margin:0;font-size:1.08rem;line-height:1.55}
 .ab-care{background:#0b0b0b;color:#fff;margin-top:clamp(4rem,8vw,6.5rem);padding:clamp(3.5rem,7vw,6rem) clamp(1.25rem,6vw,4rem);text-align:center}
 .ab-care>div{max-width:1160px;margin:0 auto}
@@ -203,21 +224,19 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ab-care li{padding:1.5rem 0;border-top:2px solid var(--red);font-size:1.08rem;line-height:1.5;text-transform:capitalize}
 .ab-about{background:#0b0b0b;color:#f5f5f5;padding:clamp(3.5rem,7vw,5.5rem) clamp(1.25rem,6vw,4rem);text-align:center;border-top:1px solid #222}
 .ab-about-in{max-width:700px;margin:0 auto}
-.ab-about h3{font-size:clamp(2.2rem,4.5vw,3.8rem);font-weight:900;text-transform:uppercase;margin:0 0 1.4rem;color:#fff}
+.ab-about h3{font-size:clamp(2.2rem,4.5vw,3.8rem);font-weight:900;text-transform:uppercase;margin:0 0 1.4rem;color:#9e0b16}
 .ab-about p{margin:0;font-size:1.08rem;line-height:1.75;color:#d6d0c8}
 .sp{position:relative;overflow:hidden;container-type:size;background:#fff;width:100%;height:clamp(420px,68vh,640px);touch-action:pan-y;cursor:grab;isolation:isolate}
 .sp-car{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
 .sp-sh{position:absolute;left:50%;bottom:14%;width:min(360px,56vw);height:48px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.16),transparent);pointer-events:none;z-index:1}
-#hang-tilt{display:none;position:absolute;right:14px;bottom:14px;z-index:9;border:1.5px solid #111;background:#fff;color:#111;padding:7px 14px;border-radius:99px;font:600 12px system-ui,sans-serif;cursor:pointer}
-@media (hover:none){#hang-tilt.show{display:inline-block}}
 @media (max-width:899px){.ab-intro{grid-template-columns:1fr;gap:2rem}.ab-scales li{grid-template-columns:4.6rem 1fr;gap:.4rem 1rem}.ab-sc{font-size:2rem}.ab-scales li>div:nth-child(3){grid-column:1/-1}.ab-crit li{grid-template-columns:1fr;gap:.3rem}.ab-care ul{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.ab *{transition:none!important}}
 .ps-ticker{background:var(--red);overflow:hidden;white-space:nowrap;border-block:2px solid #000}
 .ps-ticker-track{display:inline-flex;animation:ps-scroll 32s linear infinite}
 .ps-ticker:hover .ps-ticker-track{animation-play-state:paused}
 .ps-ticker-item{display:inline-flex;align-items:center;gap:.7rem;padding:.55rem 2rem;font-weight:600;font-size:.95rem}
-.ab-ribbon{width:100vw;margin-left:calc(50% - 50vw);margin-top:clamp(3.5rem,7vw,5.5rem);background:#fff;color:#0b0b0b;border-block:2px solid #0b0b0b;overflow:hidden;white-space:nowrap}
-.ab-ribbon-item{display:inline-block;padding:.85rem 2.2rem;font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0b0b0b}
+.ab-ribbon{width:100vw;margin-left:calc(50% - 50vw);margin-top:clamp(3.5rem,7vw,5.5rem);background:#9e0b16;color:#fff;border-block:2px solid #0b0b0b;overflow:hidden;white-space:nowrap}
+.ab-ribbon-item{display:inline-block;padding:.85rem 2.2rem;font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff}
 .ps-flag{width:14px;height:14px;background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/7px 7px;display:inline-block}
 @keyframes ps-scroll{to{transform:translateX(-50%)}}
 .ps-slider{position:relative;overflow:hidden;background:var(--ink);outline-offset:-3px}
@@ -256,7 +275,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .bokeh-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(0,0,0,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.22) 1px,transparent 1px);background-size:4px 4px}
 .bokeh-vig{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(255,255,255,.55) 100%)}
 .bokeh-inner{position:relative;z-index:2;max-width:1400px;margin:0 auto}
-.pg{color:#111}.pg-title{margin:0 0 1rem;font-size:clamp(1.8rem,3vw,2.6rem);font-weight:800;color:#111}
+.pg{color:#111}.pg-title{margin:0 0 1rem;font-size:clamp(1.8rem,3vw,2.6rem);font-weight:800;color:#9e0b16}
 .pg-tabs{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:1.5rem;scrollbar-width:none}
 .pg-tabs::-webkit-scrollbar{display:none}
 .pg-tab{flex:none;background:rgba(255,255,255,.78);color:#222;border:1px solid rgba(0,0,0,.22);padding:.5rem 1rem;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
@@ -282,14 +301,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .title .red{color:#E10600}
 .hero-cta{position:absolute;right:5vw;bottom:52px;z-index:5;display:flex;gap:12px;flex-wrap:wrap}
 @keyframes li{from{opacity:0;transform:translateY(60%);filter:blur(12px)}}
-.c{position:fixed;top:0;bottom:0;left:0;width:50%;z-index:99;pointer-events:none;background:#fff;animation:cl 1.3s .5s cubic-bezier(.7,0,.2,1) forwards}
-.c.right{left:auto;right:0;background:#fff;animation-name:cr}
+.c{position:fixed;top:0;bottom:0;left:0;width:50%;z-index:99;pointer-events:none;background:#9e0b16;animation:cl 1.3s .5s cubic-bezier(.7,0,.2,1) forwards}
+.c.right{left:auto;right:0;background:#111;animation-name:cr}
 .loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;transition:opacity .45s ease}
 .space:not(.wait) .loader{opacity:0}
-.loader-brand{font-weight:800;font-size:clamp(34px,6vw,72px);letter-spacing:.18em;color:#111;text-transform:uppercase}
+.loader-brand{font-weight:800;font-size:clamp(34px,6vw,72px);letter-spacing:.18em;color:#fff;text-transform:uppercase;text-shadow:0 6px 28px rgba(0,0,0,.35)}
 .roll-wrap{height:28px;overflow:hidden;margin-top:10px}
 .roll{display:flex;flex-direction:column;animation:roll 6s cubic-bezier(.65,0,.35,1) infinite}
-.roll span{height:28px;line-height:28px;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:rgba(17,17,17,.65)}
+.roll span{height:28px;line-height:28px;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.88)}
 @keyframes roll{0%,18%{transform:translateY(0)}25%,43%{transform:translateY(-28px)}50%,68%{transform:translateY(-56px)}75%,93%{transform:translateY(-84px)}100%{transform:translateY(-112px)}}
 @keyframes cl{to{transform:translateX(-101%)}}
 @keyframes cr{to{transform:translateX(101%)}}
@@ -298,7 +317,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .wait .c,.wait .stage,.wait .title span{animation-play-state:paused!important}
 .wait .float{opacity:0}`;
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
-<header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop">Shop</a><a href="#/wish" class="nav-ico" aria-label="Wishlist" title="Wishlist"><img src="/img/icon-wish.png" alt="Wishlist"></a><span id="who"></span><a href="#/cart" class="nav-ico" aria-label="Cart" title="Cart"><img src="/img/icon-cart.png" alt="Cart"><span class="nav-cc" id="cc">0</span></a></nav></header>
+<header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop">Shop</a><span id="who"></span></nav></header>
 <section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div></section>
 <main id="app"></main><footer>${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p === 'faq' ? 'FAQ' : p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -311,7 +330,7 @@ function client() {
   const CATS = ['Supercars', 'Classic Cars', 'JDM Legends', 'Muscle Cars', 'Formula Racing', 'Vintage Collectibles', 'Limited Editions', 'Off-Road Machines'], STEPS = ['confirmed', 'packed', 'shipped', 'delivered'];
   let user = null, cart = JSON.parse(localStorage.cart || '[]'), code = localStorage.code || '', cp = null;
   const api = async (p, m = 'GET', b) => { const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.tok || '') }, body: b && JSON.stringify(b) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
-  const save = () => { localStorage.cart = JSON.stringify(cart); document.getElementById('cc').textContent = cart.reduce((a, c) => a + c.qty, 0); };
+  const save = () => { localStorage.cart = JSON.stringify(cart); const cc = document.getElementById('cc'); if (cc) cc.textContent = cart.reduce((a, c) => a + c.qty, 0); };
   const stock = p => p.stock < 1 ? 'Sold out' : p.stock < 5 ? 'Only ' + p.stock + ' left' : 'In stock';
   const card = p => { A.cache[p._id] = p; const badge = p.stock < 1 ? 'Sold out' : p.limited ? 'Rare' : p.stock < 5 ? 'Low stock' : ''; return `<a class="pg-card" href="#/p/${p._id}">${badge ? `<span class="pg-badge">${badge}</span>` : ''}<div class="img">${p.image ? `<img loading="lazy" decoding="async" src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span style="color:' + esc(p.color || '#999') + '">●</span>'}</div><b>${esc(p.name)}</b><small class="muted">${esc(p.brand)} · ${esc(p.scale)} · ${stock(p)}</small><small class="muted" style="font-size:11px;line-height:1.35;margin-top:6px">Images are for representation purposes only and not real; colours are subject to change.</small><div class="pg-foot"><strong>${inr(p.price)}</strong><button class="pg-add" ${p.stock < 1 ? 'disabled' : ''} onclick="event.preventDefault();event.stopPropagation();A.add('${p._id}',1);this.textContent='Added'">Add to cart</button></div></a>`; };
   const steps = s => '<div class="steps">' + STEPS.map((x, i) => `<i class="${STEPS.indexOf(s) >= i ? 'on' : ''}">${x}</i>`).join('') + (s === 'cancelled' ? '<i class="on">cancelled</i>' : '') + '</div>';
@@ -442,7 +461,7 @@ function client() {
         { tag: 'Collection', title: 'JDM Legends', text: 'Skyline GT-R R34, Supra MK4 and more. Iconic street machines in stock.', price: 'From ₹599', cta: 'Browse JDM', link: '#/shop/JDM%20Legends', image: '/img/skyline-r34.png', color: '#1f4bff' },
         { tag: 'Offer', title: 'Muscle & Free Shipping', text: 'Orders above ₹2,999 ship free across India — use PITSTOP10 for 10% off.', price: 'From ₹2,199', cta: 'Start shopping', link: '#/shop/Muscle%20Cars', image: '/img/ford%20mustang%20boss.jpeg', color: '#ffd400' }
       ];
-      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="ab-title rv">More than just miniature <i>cars.</i></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div><div class="ab-about"><div class="ab-about-in rv"><h3>About Us</h3><p>Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.</p></div></div><div class="sp" id="hang-stage" aria-label="Interactive hanging 3D model car"><div class="sp-sh"></div><canvas class="sp-car" id="hang-car"></canvas><button type="button" id="hang-tilt">Enable phone tilt</button></div></section>`;
+      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="hm-feat" aria-labelledby="hm-feat-t"><div class="hm-feat-head rv"><p class="hm-feat-eye">Curated Garage</p><h2 id="hm-feat-t" class="hm-feat-title">Featured Drops</h2><a class="hm-feat-all" href="#/shop">View full collection →</a></div><div class="hm-feat-grid" id="hm-feat"><p class="muted" style="grid-column:1/-1;text-align:center">Loading cars…</p></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="ab-title rv">More than just miniature <i>cars.</i></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div><div class="ab-about"><div class="ab-about-in rv"><h3>About Us</h3><p>Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.</p></div></div><div class="sp" id="hang-stage" aria-label="Interactive hanging 3D model car"><div class="sp-sh"></div><canvas class="sp-car" id="hang-car"></canvas></div></section>`;
       if (window.gsap && window.ScrollTrigger) {
         window.ScrollTrigger.getAll().forEach(t => t.kill());
         window.gsap.registerPlugin(window.ScrollTrigger);
@@ -479,6 +498,16 @@ function client() {
         sl.ontouchend = e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) go(dx < 0 ? idx + 1 : idx - 1); tx = null; };
         renderDots(); sched();
       }
+      api('/products').then(ps => {
+        const box = document.getElementById('hm-feat');
+        if (!box) return;
+        const four = ps.filter(p => p.image).slice(0, 4);
+        box.innerHTML = (four.length ? four : ps.slice(0, 4)).map(p => {
+          A.cache[p._id] = p;
+          const badge = p.stock < 1 ? 'Sold out' : p.limited ? 'Rare' : p.stock < 5 ? 'Low stock' : '';
+          return `<a class="hm-card" href="#/p/${p._id}"><div class="hm-img">${badge ? `<span class="hm-badge">${badge}</span>` : ''}${p.image ? `<img loading="lazy" decoding="async" src="${esc(p.image)}" alt="${esc(p.name)}">` : `<span style="color:${esc(p.color || '#999')}">●</span>`}</div><b>${esc(p.name)}</b><span class="hm-meta">${esc(p.brand)} · ${esc(p.scale)} · ${stock(p)}</span><div class="hm-foot"><span class="hm-price">${inr(p.price)}</span><button class="hm-add" ${p.stock < 1 ? 'disabled' : ''} onclick="event.preventDefault();event.stopPropagation();A.add('${p._id}',1);this.textContent='Added'">+ Add</button></div></a>`;
+        }).join('') || '<p class="muted" style="grid-column:1/-1;text-align:center">No cars available.</p>';
+      }).catch(() => {});
       const st = document.getElementById('hang-stage'), hc = document.getElementById('hang-car');
       if (st && hc) {
         const B = 0, cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -497,12 +526,10 @@ function client() {
           if (e.gamma == null) return;
           gyro = true; ty = cl(e.gamma, -40, 40) * 0.65; tx = cl((e.beta || 50) - 50, -30, 30) * 0.4;
         }, { passive: true });
-        const tb = document.getElementById('hang-tilt');
         if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          if (tb) tb.classList.add('show');
-          tb.onclick = async () => {
-            try { const p = await DeviceOrientationEvent.requestPermission(); if (p === 'granted') { onOrient(); tb.classList.remove('show'); } } catch { tb.textContent = 'Tilt unavailable'; }
-          };
+          window.addEventListener('touchstart', () => {
+            DeviceOrientationEvent.requestPermission().then(p => { if (p === 'granted') onOrient(); }).catch(() => {});
+          }, { once: true, passive: true });
         } else if ('DeviceOrientationEvent' in window) onOrient();
         if (window.THREE && THREE.GLTFLoader) {
           try {
@@ -670,7 +697,7 @@ function client() {
       document.getElementById('ff').onsubmit = async e => { e.preventDefault(); try { await api('/auth/forgot', 'POST', Object.fromEntries(new FormData(e.target))); document.getElementById('err').textContent = 'If that email exists, a link is on its way.'; } catch (x) { document.getElementById('err').textContent = x.message; } };
     },
     reset: async t => { app.innerHTML = '<h1>New password</h1>'; form('pf', inp('password', 'New password', 'password', '', 'required minlength="8"'), 'Save', async d => { await api('/auth/reset', 'POST', { token: t, password: d.password }); location.hash = '#/login'; }); },
-    account: async () => { if (!user) return (location.hash = '#/login'); const o = await api('/orders/mine'), a = user.address || {}; app.innerHTML = `<h1>Hello, ${esc(user.name.split(' ')[0])}</h1><p><a href="#" onclick="A.logout();return false">Log out</a>${user.role === 'admin' ? ' · <a href="#/admin">Admin dashboard</a>' : ''}</p><h2>Orders</h2>${o.map(x => `<div class="row"><a href="#/order/${x._id}">#${x._id.slice(-6).toUpperCase()}</a><span>${new Date(x.createdAt).toLocaleDateString('en-IN')}</span><span>${inr(x.total)}</span>${steps(x.status)}</div>`).join('') || '<p class="muted">No orders yet.</p>'}<h2>Profile & saved address</h2>`; form('af', inp('name', 'Name', 'text', user.name) + ['phone', 'line1', 'city', 'state', 'pincode'].map(k => inp(k, k, 'text', a[k])).join(''), 'Save', async d => { const { name, ...address } = d; user = await api('/me', 'PUT', { name, address: { name, ...address } }); document.getElementById('err').textContent = 'Saved'; }); },
+    account: async () => { if (!user) return (location.hash = '#/login'); const o = await api('/orders/mine'), a = user.address || {}, cc = cart.reduce((n, c) => n + c.qty, 0); app.innerHTML = `<h1>Hello, ${esc(user.name.split(' ')[0])}</h1><div style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 24px"><a class="btn" href="#/wish">Wishlist (${user.wishlist.length})</a><a class="btn o" href="#/cart">Cart (${cc})</a>${user.role === 'admin' ? '<a class="btn o" href="#/admin">Admin dashboard</a>' : ''}<a class="btn o" href="#" onclick="A.logout();return false">Log out</a></div><h2>Orders</h2>${o.map(x => `<div class="row"><a href="#/order/${x._id}">#${x._id.slice(-6).toUpperCase()}</a><span>${new Date(x.createdAt).toLocaleDateString('en-IN')}</span><span>${inr(x.total)}</span>${steps(x.status)}</div>`).join('') || '<p class="muted">No orders yet.</p>'}<h2>Profile & saved address</h2>`; form('af', inp('name', 'Name', 'text', user.name) + ['phone', 'line1', 'city', 'state', 'pincode'].map(k => inp(k, k, 'text', a[k])).join(''), 'Save', async d => { const { name, ...address } = d; user = await api('/me', 'PUT', { name, address: { name, ...address } }); document.getElementById('err').textContent = 'Saved'; }); },
     order: async id => {
       const o = await api('/orders/' + id);
       app.innerHTML = `<h1>Order #${id.slice(-6).toUpperCase()}</h1><p>${o.paid ? 'Payment received. Thank you!' : 'Awaiting payment'}</p>${steps(o.status)}${o.trackingId ? `<p>Courier: <b>${esc(o.courier || 'Partner')}</b> · Tracking ID: <b>${esc(o.trackingId)}</b>${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Track</a>` : ''}</p>` : ''}${o.items.map(i => `<div class="row"><span>${esc(i.name)}</span><span>${i.qty} × ${inr(i.price)}</span></div>`).join('')}<p>Ships to ${esc(o.address.name)}, ${esc(o.address.line1)}, ${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.pincode)}</p><h2>Total ${inr(o.total)}</h2>`;
@@ -1152,14 +1179,16 @@ function client() {
       camera.position.set(-0.25, 0.55, 3.6);
       camera.lookAt(0, -0.1, 0);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x08080a, 0.22));
-      const k1 = new THREE.DirectionalLight(0xffffff, 0.65); k1.position.set(5, 8, 6); scene.add(k1);
-      const k2 = new THREE.DirectionalLight(0xdde8ff, 0.35); k2.position.set(-6, 4, -5); scene.add(k2);
-      const rim = new THREE.DirectionalLight(0xffffff, 0.4); rim.position.set(0, 3, -8); scene.add(rim);
+      const k1 = new THREE.DirectionalLight(0xffffff, 0.65); k1.position.set(-6, 9, -4); scene.add(k1);
+      const k2 = new THREE.DirectionalLight(0xdde8ff, 0.35); k2.position.set(6, 5, 4); scene.add(k2);
+      const rim = new THREE.DirectionalLight(0xffffff, 0.4); rim.position.set(2, 4, -8); scene.add(rim);
       const fitCar = () => {
         const box = el.parentElement; if (!box) return;
         const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
-        const sw = sp.clientWidth;
-        camera.fov = sw < 640 ? 48 : 38;
+        const sw = sp.clientWidth, mob = sw < 640;
+        camera.fov = mob ? 44 : 38;
+        camera.position.set(mob ? -0.15 : -0.25, mob ? 0.62 : 0.55, mob ? 4.55 : 3.6);
+        camera.lookAt(0, -0.1, 0);
         renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
         box.style.clipPath = 'none';
       };
@@ -1188,13 +1217,27 @@ function client() {
           m.position.set(-ct.x * s, -ct.y * s, -ct.z * s);
           pivot = new THREE.Group(); pivot.add(m);
           // 3D black horizontal surface directly beneath the car tyres, aligned with the car's angle
-          const minY = (b.min.y - ct.y) * s, pw = sz.x * s * 1.48, pd = sz.z * s * 1.24;
+          const minY = (b.min.y - ct.y) * s, pw = sz.x * s * 1.48, pd = sz.z * s * 1.38;
           const plinth = new THREE.Mesh(
             new THREE.BoxGeometry(pw, 0.065, pd),
-            new THREE.MeshPhysicalMaterial({ color: 0x060608, roughness: 0.08, metalness: 0.45, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 1.0, envMap: scene.environment, envMapIntensity: 1.15 })
+            new THREE.MeshPhysicalMaterial({ color: 0x060608, roughness: 0.22, metalness: 0.35, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.9, envMap: scene.environment, envMapIntensity: 0.45 })
           );
-          plinth.position.set(0, minY - 0.0325, 0);
+          plinth.position.set(0, minY - 0.0325, 0.10);
           pivot.add(plinth);
+          // White "PIT STOP" text on the front top surface of the plinth
+          const tc = document.createElement('canvas'); tc.width = 512; tc.height = 128;
+          const tx2 = tc.getContext('2d');
+          tx2.fillStyle = '#ffffff'; tx2.font = '800 58px Archivo, sans-serif';
+          tx2.textAlign = 'center'; tx2.textBaseline = 'middle';
+          tx2.fillText('PIT STOP', 256, 64);
+          const tTex = new THREE.CanvasTexture(tc); tTex.encoding = THREE.sRGBEncoding; tTex.anisotropy = 4;
+          const label = new THREE.Mesh(
+            new THREE.PlaneGeometry(pw * 0.72, pw * 0.18),
+            new THREE.MeshBasicMaterial({ map: tTex, transparent: true, depthWrite: false })
+          );
+          label.rotation.x = -Math.PI / 2;
+          label.position.set(0, minY + 0.002, 0.10 + pd * 0.415);
+          pivot.add(label);
           pivot.position.set(0, -0.14, 0.25);
           pivot.rotation.y = -0.85;
           scene.add(pivot);
