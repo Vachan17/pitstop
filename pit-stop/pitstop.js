@@ -490,7 +490,7 @@ function client() {
       const st = document.getElementById('hang-stage'), hc = document.getElementById('hang-car');
       if (st && hc) {
         const B = 0, cl = (v, a, b) => Math.max(a, Math.min(b, v));
-        let tx = 0, ty = 0, cx = 0, cy = 0, gyro = false, az = 0, vz = 0, ax = 0, vx = 0, vis = true, hPivot = null, hRend = null, hScene = null, hCam = null;
+        let tx = 0, ty = 0, cx = 0, cy = 0, gyro = false, az = 0, vz = 0, ax = 0, vx = 0, vis = true, hPivot = null, hRend = null, hScene = null, hCam = null, hInit = false, lastH = 0, needH = true;
         const hRopes = [];
         const io = window.IntersectionObserver ? new IntersectionObserver(es => { vis = es[0].isIntersecting; }, { rootMargin: '120px' }) : null;
         if (io) io.observe(st);
@@ -511,7 +511,6 @@ function client() {
           }, { once: true, passive: true });
         } else if ('DeviceOrientationEvent' in window) onOrient();
         if (window.THREE && THREE.GLTFLoader) {
-          let hInit = false, lastH = 0, needH = true;
           const low = isLowEnd();
           const initHang3d = () => {
             if (hInit) return; hInit = true;
