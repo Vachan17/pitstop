@@ -825,7 +825,7 @@ function client() {
           </nav>
           <div>
             <section class="acc-sec" id="acc-overview">
-              <div class="acc-head" style="flex-direction:column;align-items:center;text-align:center;gap:10px;margin-bottom:24px"><div class="acc-av" style="background:${avBg};color:${avFg};border-color:${avBd}">${esc(initials)}</div><div><h1>Hi, ${esc(parts[0])}</h1><p class="acc-sub" style="margin:0">${joined ? 'Member since ' + joined + ' · ' : ''}${esc(user.email)}</p></div><a class="acc-btn ghost sm" href="#/shop">Browse shop &rarr;</a></div>
+              <div class="acc-head" style="justify-content:center;flex-wrap:wrap;gap:16px 22px;margin-bottom:24px"><div class="acc-av" style="background:${avBg};color:${avFg};border-color:${avBd}">${esc(initials)}</div><div style="text-align:left"><h1>Hi, ${esc(parts[0])}</h1><p class="acc-sub" style="margin:0">${joined ? 'Member since ' + joined + ' · ' : ''}${esc(user.email)}</p></div><a class="acc-btn ghost sm" href="#/shop">Browse shop &rarr;</a></div>
               <div class="acc-grid acc-g3" style="margin-bottom:14px">
                 <div class="acc-card acc-stat"><b>${orders.length}</b><span>Orders placed</span></div>
                 <div class="acc-card acc-stat"><b data-ac="wish">0</b><span>In wishlist</span></div>
