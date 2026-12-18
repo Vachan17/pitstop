@@ -1,8 +1,8 @@
-/* PIT STOP — minimalist die-cast store. Single file: Express API + MongoDB + Razorpay + storefront + admin.
-   Setup:  npm i express mongoose bcryptjs jsonwebtoken razorpay
-   Env:    MONGO_URI JWT_SECRET RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET ADMIN_EMAIL ADMIN_PASSWORD (PORT optional)
+/* PIT STOP — minimalist die-cast store. Single file: Express API + MongoDB + Cashfree + storefront + admin.
+   Setup:  npm i express mongoose bcryptjs jsonwebtoken
+   Env:    MONGO_URI JWT_SECRET CASHFREE_APP_ID CASHFREE_SECRET_KEY ADMIN_EMAIL ADMIN_PASSWORD (PORT, CASHFREE_ENV optional)
    Run:    node pitstop.js   -> http://localhost:3000   (first start seeds products, coupon PITSTOP10 and the admin) */
-const express = require('express'), mongoose = require('mongoose'), bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken'), crypto = require('crypto'), Razorpay = require('razorpay');
+const express = require('express'), mongoose = require('mongoose'), bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken'), crypto = require('crypto');
 const E = process.env, { Schema } = mongoose, ref = n => ({ type: Schema.Types.ObjectId, ref: n });
 const User = mongoose.model('User', new Schema({ name: String, email: { type: String, unique: true, lowercase: true }, phone: String, password: String, role: { type: String, default: 'user' }, address: Object, wishlist: [ref('Product')], resetHash: String, resetExp: Date }, { timestamps: true }));
 const Product = mongoose.model('Product', new Schema({ name: String, brand: String, category: String, scale: String, sku: String, material: String, ageRating: String, price: Number, stock: Number, limited: Boolean, isActive: { type: Boolean, default: true }, color: String, image: String, images: [String], description: String }, { timestamps: true }));
@@ -35,7 +35,17 @@ const sign = u => jwt.sign({ id: u._id, role: u.role }, E.JWT_SECRET, { expiresI
 const auth = (q, s, n) => { try { q.u = jwt.verify((q.headers.authorization || '').slice(7), E.JWT_SECRET); n(); } catch { s.status(401).json({ error: 'Please log in' }); } };
 const adm = [auth, (q, s, n) => q.u.role === 'admin' ? n() : s.status(403).json({ error: 'Admins only' })];
 const pub = u => ({ id: u._id, name: u.name, email: u.email, role: u.role, address: u.address, wishlist: u.wishlist });
-const gw = () => E.RAZORPAY_KEY_ID && E.RAZORPAY_KEY_SECRET && new Razorpay({ key_id: E.RAZORPAY_KEY_ID, key_secret: E.RAZORPAY_KEY_SECRET });
+const cfMode = () => (E.CASHFREE_ENV === 'production' || (E.CASHFREE_ENV !== 'sandbox' && E.CASHFREE_APP_ID && !/^TEST/i.test(E.CASHFREE_APP_ID) && !/_test_/i.test(E.CASHFREE_SECRET_KEY || ''))) ? 'production' : 'sandbox';
+const cfReq = async (path, method = 'GET', body) => {
+  const r = await fetch((cfMode() === 'production' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg') + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'x-api-version': '2023-08-01', 'x-client-id': E.CASHFREE_APP_ID, 'x-client-secret': E.CASHFREE_SECRET_KEY },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw bad(d.message || 'Cashfree request failed', r.status >= 400 && r.status < 500 ? 400 : 502);
+  return d;
+};
 const rl = {}; const limit = (q, s, n) => { const k = q.ip, t = Date.now(); rl[k] = (rl[k] || []).filter(x => t - x < 9e5); if (rl[k].push(t) > 40) return s.status(429).json({ error: 'Too many attempts' }); n(); };
 
 app.post('/api/auth/register', limit, w(async (q, s) => { const { name, email, password } = q.body; if (!name || !/^\S+@\S+\.\S+$/.test(email || '') || (password || '').length < 8) throw bad('Name, valid email and 8+ character password required'); if (await User.findOne({ email })) throw bad('Email already registered', 409); const u = await User.create({ name, email, password: await bcrypt.hash(password, 12) }); s.json({ token: sign(u), user: pub(u) }); }));
@@ -88,16 +98,37 @@ app.post('/api/coupon', w(async (q, s) => { const c = await checkCoupon(q.body.c
 app.post('/api/orders', auth, w(async (q, s) => {
   const { items, code, address: a = {} } = q.body; if (!items || !items.length) throw bad('Cart is empty');
   if (!a.name || !a.line1 || !a.city || !a.state || !/^[1-9]\d{5}$/.test(a.pincode || '') || !/^[6-9]\d{9}$/.test(a.phone || '')) throw bad('Enter a valid name, address, 6-digit PIN and 10-digit mobile');
-  const g = gw(); if (!g) throw bad('Payment gateway not configured', 503);
-  const p = await price(items, code), r = await g.orders.create({ amount: p.total * 100, currency: 'INR', receipt: 'ps_' + Date.now() });
-  const o = await Order.create({ user: q.u.id, items: p.lines, address: a, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, total: p.total, coupon: p.coupon, rzp: r.id });
-  s.json({ orderId: o._id, rzp: r.id, amount: r.amount, key: E.RAZORPAY_KEY_ID });
+  if (!E.CASHFREE_APP_ID || !E.CASHFREE_SECRET_KEY) throw bad('Payment gateway not configured', 503);
+  const [p, u] = await Promise.all([price(items, code), User.findById(q.u.id)]);
+  const oid = new mongoose.Types.ObjectId();
+  const proto = String(q.headers['x-forwarded-proto'] || q.protocol || 'https').split(',')[0].trim();
+  const host = String(q.headers['x-forwarded-host'] || q.get('host') || 'localhost:3000').split(',')[0].trim();
+  const cf = await cfReq('/orders', 'POST', {
+    order_id: String(oid),
+    order_amount: p.total,
+    order_currency: 'INR',
+    customer_details: {
+      customer_id: String(q.u.id),
+      customer_name: String(a.name || (u && u.name) || 'Collector').slice(0, 100),
+      customer_email: (u && u.email) || 'customer@thepitstop.in',
+      customer_phone: String(a.phone)
+    },
+    order_meta: { return_url: `${proto}://${host}/#/order/${oid}?cf_verify=1` }
+  });
+  const o = await Order.create({ _id: oid, user: q.u.id, items: p.lines, address: a, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, total: p.total, coupon: p.coupon, rzp: cf.order_id });
+  s.json({ orderId: o._id, paymentSessionId: cf.payment_session_id, mode: cfMode() });
 }));
 app.post('/api/orders/verify', auth, w(async (q, s) => {
-  const { orderId, razorpay_order_id: oid, razorpay_payment_id: pid, razorpay_signature: sig = '' } = q.body, o = await Order.findOne({ _id: orderId, user: q.u.id, rzp: oid }); if (!o) throw bad('Order not found', 404);
-  const exp = crypto.createHmac('sha256', E.RAZORPAY_KEY_SECRET).update(oid + '|' + pid).digest('hex');
-  if (exp.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(exp), Buffer.from(sig))) throw bad('Payment verification failed');
-  if (!o.paid) { o.paid = true; o.status = 'confirmed'; o.payment = pid; await o.save(); for (const i of o.items) await Product.updateOne({ _id: i.product }, { $inc: { stock: -i.qty } }); if (o.coupon) await Coupon.updateOne({ code: o.coupon }, { $inc: { usedCount: 1 } }); }
+  if (!E.CASHFREE_APP_ID || !E.CASHFREE_SECRET_KEY) throw bad('Payment gateway not configured', 503);
+  const { orderId } = q.body, o = await Order.findOne({ _id: orderId, user: q.u.id }); if (!o) throw bad('Order not found', 404);
+  if (o.paid) return s.json(o);
+  const cf = await cfReq('/orders/' + encodeURIComponent(String(o._id)));
+  if (cf.order_status !== 'PAID') throw bad('Payment not completed (' + (cf.order_status || 'PENDING') + ')');
+  const pays = await cfReq('/orders/' + encodeURIComponent(String(o._id)) + '/payments').catch(() => []);
+  const okPay = Array.isArray(pays) && pays.find(x => x.payment_status === 'SUCCESS');
+  o.paid = true; o.status = 'confirmed'; o.payment = String((okPay && okPay.cf_payment_id) || cf.cf_order_id || ''); await o.save();
+  for (const i of o.items) await Product.updateOne({ _id: i.product }, { $inc: { stock: -i.qty } });
+  if (o.coupon) await Coupon.updateOne({ code: o.coupon }, { $inc: { usedCount: 1 } });
   s.json(o);
 }));
 app.get('/api/orders/mine', auth, w(async (q, s) => s.json(await Order.find({ user: q.u.id, paid: true }).sort('-createdAt'))));
@@ -127,7 +158,7 @@ app.delete('/api/admin/coupons/:id', adm, w(async (q, s) => { await Coupon.findB
 
 const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth;overflow-x:clip}body{margin:0;overflow-x:clip;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#f5f5f5;background:#000}a{color:inherit}button,a,input,select{touch-action:manipulation}
 header{display:flex;align-items:center;gap:28px;padding:18px 2vw 18px 5vw;border-bottom:1px solid #e5e5e5;position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);color:#111;backdrop-filter:blur(8px);flex-wrap:wrap}
-.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}nav a{text-decoration:none;color:#555}nav a:hover{color:#111}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-user"]{width:28px;height:28px}.nav-ico img[src*="icon-cart"]{width:28px;height:28px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#111;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}
+.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}header nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}header nav a{text-decoration:none;color:#555}header nav a:hover{color:#111}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-user"]{width:28px;height:28px}.nav-ico img[src*="icon-cart"]{width:28px;height:28px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#111;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}
 main{max-width:1100px;margin:0 auto;padding:6vh 5vw;min-height:70vh}main>*{animation:pgIn .24s ease-out both}@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(34px,7vw,80px);line-height:1.02;font-weight:600;letter-spacing:-.03em;margin:0 0 24px}h2{font-weight:600;font-size:24px;margin:48px 0 16px}
 .btn{display:inline-block;background:#fff;color:#000;border:1px solid #fff;padding:12px 26px;text-decoration:none;cursor:pointer;font:inherit}.btn:hover{background:#000;color:#fff}.btn.o{background:#000;color:#fff}.btn.o:hover{background:#fff;color:#000}.btn:disabled{opacity:.3}
@@ -152,6 +183,53 @@ form{display:grid;gap:14px;max-width:460px}label{display:grid;gap:4px;font-size:
 .auth-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:22px 0 0;font-size:13px;color:#777}
 .auth-links a{color:#111;text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
 .auth-links a:hover{border-bottom-color:#111}
+.acc-page{--red:#e10600;--ink:#0b0b0c;--mut:#6b6f76;--line:#e8e8ea;--soft:#f6f6f7;--ok:#0a8f4e;--yel:#ffe500;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:-6vh;background:#fff;color:var(--ink);min-height:76vh;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.acc-wrap{max-width:1100px;margin:0 auto;padding:24px;display:grid;grid-template-columns:230px 1fr;gap:28px}
+.acc-side{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;position:sticky;top:90px;align-self:start}
+.acc-side button,.acc-side a{display:flex;align-items:center;width:100%;gap:10px;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;color:var(--mut);font:inherit;cursor:pointer;text-decoration:none}
+.acc-side button:hover,.acc-side a:hover{background:var(--soft);color:var(--ink)}
+.acc-side button[aria-current=page]{background:var(--ink);color:#fff}
+.acc-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.acc-side hr{border:0;border-top:1px solid var(--line);margin:8px 0;width:100%}
+.acc-out{color:var(--red)!important}
+.acc-page h1{font-size:26px;margin:0 0 4px;color:var(--ink);letter-spacing:-.02em}
+.acc-page h2{font-size:17px;margin:0 0 12px;color:var(--ink)}
+.acc-sub{color:var(--mut);margin:0 0 20px}
+.acc-card{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.acc-grid{display:grid;gap:14px}.acc-g2{grid-template-columns:repeat(2,1fr)}.acc-g3{grid-template-columns:repeat(3,1fr)}
+.acc-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.acc-av{width:64px;height:64px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;border:3px solid var(--yel);flex:none}
+.acc-stat b{display:block;font-size:24px}.acc-stat span{color:var(--mut);font-size:13px}
+.acc-btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.acc-btn.red{background:var(--red);border-color:var(--red)}.acc-btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}.acc-btn.sm{padding:6px 10px;font-size:13px}.acc-btn:hover{opacity:.88}.acc-btn:disabled{opacity:.35;cursor:not-allowed}
+.acc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.acc-row:last-child{border:0}
+.acc-tag{font-size:12px;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--mut)}.acc-tag.ok{background:#e6f6ee;color:var(--ok)}.acc-tag.warn{background:#fff6cc;color:#7a6200}
+.acc-thumb{width:64px;height:48px;border-radius:10px;background:#0a0a0c;display:grid;place-items:center;flex:none;overflow:hidden}.acc-thumb img{width:100%;height:100%;object-fit:contain}
+.acc-pc{display:flex;flex-direction:column;gap:10px}
+.acc-pc .acc-pimg{height:120px;border-radius:10px;background:#0a0a0c;display:grid;place-items:center;overflow:hidden}.acc-pc .acc-pimg img{width:100%;height:100%;object-fit:contain}
+.acc-price{font-weight:700}
+.acc-qty{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.acc-qty button{border:0;background:#fff;color:var(--ink);width:28px;height:28px;cursor:pointer;font:inherit}.acc-qty span{width:28px;text-align:center;line-height:28px}
+.acc-sum{display:flex;justify-content:space-between;padding:4px 0;color:var(--mut)}.acc-sum.t{color:var(--ink);font-weight:800;font-size:17px;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.acc-page label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:10px;text-transform:none;letter-spacing:0}
+.acc-page input.t{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.acc-page input.t:focus{outline:2px solid var(--ink);border-color:transparent}
+.acc-sec{display:none}.acc-sec.on{display:block}
+.acc-empty{text-align:center;color:var(--mut);padding:26px}
+.acc-toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:20}
+.acc-toast.show{opacity:1}
+.acc-mnav,.acc-pills{display:none}
+@media(max-width:800px){
+.acc-wrap{grid-template-columns:1fr;padding:16px 16px 90px}
+.acc-side{display:none}.acc-g2,.acc-g3{grid-template-columns:1fr}
+#acc-cartgrid{grid-template-columns:1fr!important}
+.acc-mnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:12;overflow-x:auto}
+.acc-mnav button{flex:1;min-width:64px;border:0;background:none;font-size:11px;color:var(--mut);padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}
+.acc-mnav button[aria-current=page]{color:var(--red);font-weight:700}
+.acc-pills{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto}
+.acc-pills button,.acc-pills a{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:var(--mut);white-space:nowrap;cursor:pointer;text-decoration:none;font-family:inherit}
+.acc-pills button[aria-current=page]{background:var(--ink);color:#fff;border-color:var(--ink)}
+}
 footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:12px 24px;padding:40px 5vw;border-top:1px solid #e5e5e5;background:#fff;color:#555}footer a{text-decoration:none}footer a:hover{color:#111}
 .adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:0 0 24px}
 .adm-stat{background:#0e0e0e;border:1px solid #222;border-radius:8px;padding:14px 16px}.adm-stat small{display:block;color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}.adm-stat b{font-size:20px;font-weight:700}
@@ -165,7 +243,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .adm-track{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:none}.adm-track input{width:130px;flex:1 1 110px}
 .adm-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#1a1a1a;color:#ccc}.adm-pill.low{background:rgba(225,6,0,.18);color:#ff6b6b}
 .adm-cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-width:none;align-items:end}
-@media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}.space{height:min(76vh,560px);min-height:420px}.float{width:100%;height:100%}.title{left:4vw;bottom:76px;font-size:clamp(30px,9vw,48px)}.hero-cta{left:4vw;right:4vw;bottom:20px}}
+@media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}header nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}.space{height:min(76vh,560px);min-height:420px}.float{width:100%;height:100%}.title{left:4vw;bottom:76px;font-size:clamp(30px,9vw,48px)}.hero-cta{left:4vw;right:4vw;bottom:20px}}
 @media(max-width:520px){footer{padding:24px 3vw;gap:8px 14px;font-size:12.5px;flex-wrap:nowrap;overflow-x:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-card{padding:10px}.btn{padding:10px 18px;font-size:14px}}
 @media(max-width:360px){.grid,.pg-grid{grid-template-columns:1fr}}
 .sk{background:linear-gradient(90deg,#1a1a1d 25%,#26262b 50%,#1a1a1d 75%);background-size:200% 100%;animation:sk 1.4s ease-in-out infinite;border-radius:6px}
@@ -417,7 +495,7 @@ function client() {
     })();
   }
   const A = window.A = {
-    add: (id, qty) => { const p = A.cache[id]; const i = cart.find(c => c.id === id); if (i) i.qty = Math.min(p.stock, Math.min(10, i.qty + qty)); else cart.push({ id, name: p.name, price: p.price, stock: p.stock, qty: Math.min(qty, p.stock) }); save(); },
+    add: (id, qty) => { const p = A.cache[id]; const i = cart.find(c => c.id === id); if (i) { i.qty = Math.min(p.stock, Math.min(10, i.qty + qty)); if (!i.image && p.image) i.image = p.image; } else cart.push({ id, name: p.name, price: p.price, stock: p.stock, image: p.image || '', qty: Math.min(qty, p.stock) }); save(); },
     qty: (id, v) => { cart.find(c => c.id === id).qty = Math.max(1, Math.min(10, +v || 1)); save(); route(); },
     del: id => { cart = cart.filter(c => c.id !== id); save(); route(); },
     wish: async id => { if (!user) return (location.hash = '#/login'); user.wishlist = await api('/wish/' + id, 'POST'); route(); },
@@ -666,11 +744,27 @@ function client() {
         document.getElementById('rvf').onsubmit = async e => { e.preventDefault(); try { await api('/products/' + id + '/reviews', 'POST', Object.fromEntries(new FormData(e.target))); route(); } catch (x) { document.getElementById('err').textContent = x.message; } };
       }
     },
-    cart: async () => { if (code && !cp) try { cp = await api('/coupon', 'POST', { code }); } catch { code = ''; } const t = totals(); app.innerHTML = `<h1>Cart</h1>${cart.map(c => `<div class="row"><span>${esc(c.name)}</span><span>${inr(c.price)}</span><input class="q" type="number" min="1" max="10" value="${c.qty}" onchange="A.qty('${c.id}',this.value)"><a href="#" onclick="A.del('${c.id}');return false">Remove</a></div>`).join('') || '<p class="muted">Your cart is empty.</p>'}${cart.length ? `<div class="row"><input id="cpn" placeholder="Discount code" value="${esc(code)}"><button class="btn o" onclick="A.coupon()">Apply</button></div><p>Subtotal ${inr(t.sub)}<br>${t.d ? 'Discount −' + inr(t.d) + '<br>' : ''}Shipping ${t.sh ? inr(t.sh) : 'Free'}</p><h2 style="margin:0 0 20px">Total ${inr(t.t)}</h2><a class="btn" href="#/checkout">Checkout</a>` : ''}`; },
-    checkout: async () => { if (!user) return (location.hash = '#/login'); if (!cart.length) return (location.hash = '#/cart'); const a = user.address || {}; app.innerHTML = '<h1>Checkout</h1>'; form('ck', inp('name', 'Full name', 'text', a.name || user.name, 'required') + inp('phone', 'Mobile (10 digits)', 'tel', a.phone, 'required pattern="[6-9][0-9]{9}"') + inp('line1', 'Address', 'text', a.line1, 'required') + inp('city', 'City', 'text', a.city, 'required') + inp('state', 'State', 'text', a.state, 'required') + inp('pincode', 'PIN code', 'text', a.pincode, 'required pattern="[1-9][0-9]{5}"') + '<p class="muted">Standard delivery · pay by UPI, card, netbanking or wallet via Razorpay · Total ' + inr(totals().t) + '</p>', 'Pay securely', async d => {
-      if (!window.Razorpay) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load Razorpay')); document.body.appendChild(s); });
-      const o = await api('/orders', 'POST', { items: cart, code, address: d });
-      new Razorpay({ key: o.key, amount: o.amount, currency: 'INR', name: 'Pit Stop', order_id: o.rzp, prefill: { name: d.name, contact: d.phone, email: user.email }, theme: { color: '#111111' }, handler: async r => { try { await api('/orders/verify', 'POST', { orderId: o.orderId, ...r }); cart = []; save(); location.hash = '#/order/' + o.orderId; } catch (x) { document.getElementById('err').textContent = x.message; } } }).open(); }); },
+    cart: async () => { A.accSec = 'cart'; return user ? views.account() : (location.hash = '#/login'); },
+    checkout: async () => {
+      if (!user) return (location.hash = '#/login');
+      if (!cart.length) return (location.hash = '#/cart');
+      const a = user.address || {}, t = totals();
+      app.innerHTML = `<div class="acc-page"><div style="max-width:560px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px"><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--acc-ink)">Checkout</h1><a class="acc-btn sm" href="#/cart">&larr; Back to cart</a></div><div class="acc-card"><h3>Delivery &amp; Payment</h3><form id="ck" style="max-width:none"><label class="f">Full name<input class="t" name="name" type="text" value="${esc(a.name || user.name || '')}" required></label><label class="f">Mobile (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" required pattern="[6-9][0-9]{9}"></label><label class="f">Address<input class="t" name="line1" type="text" value="${esc(a.line1 || '')}" required></label><div class="acc-grid acc-g2"><label class="f">City<input class="t" name="city" type="text" value="${esc(a.city || '')}" required></label><label class="f">State<input class="t" name="state" type="text" value="${esc(a.state || '')}" required></label></div><label class="f">PIN code<input class="t" name="pincode" type="text" value="${esc(a.pincode || '')}" required pattern="[1-9][0-9]{5}"></label><div style="margin:14px 0"><div class="acc-sum"><span>Subtotal (${cart.reduce((s, c) => s + c.qty, 0)})</span><span>${inr(t.sub)}</span></div>${t.d ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(t.d)}</span></div>` : ''}<div class="acc-sum"><span>Shipping</span><span>${t.sh ? inr(t.sh) : 'Free'}</span></div><div class="acc-sum t"><span>Total</span><span>${inr(t.t)}</span></div></div><p style="font-size:12px;color:var(--acc-muted);margin:0 0 14px">Standard delivery &middot; Pay by UPI, card, netbanking or wallet via Cashfree</p><button class="acc-btn red" type="submit" style="width:100%;height:44px">Pay securely ${inr(t.t)}</button><div id="err" style="color:var(--acc-red);font-size:13px;margin-top:10px;text-align:center"></div></form></div></div></div>`;
+      document.getElementById('ck').onsubmit = async e => {
+        e.preventDefault();
+        const err = document.getElementById('err');
+        err.textContent = '';
+        const d = Object.fromEntries(new FormData(e.target));
+        try {
+          if (!window.Cashfree) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load Cashfree')); document.body.appendChild(s); });
+          const o = await api('/orders', 'POST', { items: cart, code, address: d });
+          const res = await window.Cashfree({ mode: o.mode }).checkout({ paymentSessionId: o.paymentSessionId, redirectTarget: '_modal' });
+          if (res && res.error) throw new Error(res.error.message || 'Payment cancelled');
+          await api('/orders/verify', 'POST', { orderId: o.orderId });
+          cart = []; save(); location.hash = '#/order/' + o.orderId;
+        } catch (x) { err.textContent = x.message; }
+      };
+    },
     login: async () => {
       app.innerHTML = `<div class="auth-wrap"><div class="auth-card"><h1>Sign in</h1><div id="auth-f"></div>${window.__G_CID ? '<div class="auth-div">or</div><div id="g-btn" class="auth-g"></div>' : ''}<p class="auth-links"><a href="#/register">Create account</a><span>·</span><a href="#/forgot">Forgot password?</a></p></div></div>`;
       const box = document.getElementById('auth-f');
@@ -690,16 +784,183 @@ function client() {
       document.getElementById('ff').onsubmit = async e => { e.preventDefault(); try { await api('/auth/forgot', 'POST', Object.fromEntries(new FormData(e.target))); document.getElementById('err').textContent = 'If that email exists, a link is on its way.'; } catch (x) { document.getElementById('err').textContent = x.message; } };
     },
     reset: async t => { app.innerHTML = '<h1>New password</h1>'; form('pf', inp('password', 'New password', 'password', '', 'required minlength="8"'), 'Save', async d => { await api('/auth/reset', 'POST', { token: t, password: d.password }); location.hash = '#/login'; }); },
-    account: async () => { if (!user) return (location.hash = '#/login'); const o = await api('/orders/mine'), a = user.address || {}, cc = cart.reduce((n, c) => n + c.qty, 0); app.innerHTML = `<h1>Hello, ${esc(user.name.split(' ')[0])}</h1><div style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 24px"><a class="btn" href="#/wish">Wishlist (${user.wishlist.length})</a><a class="btn o" href="#/cart">Cart (${cc})</a>${user.role === 'admin' ? '<a class="btn o" href="#/admin">Admin dashboard</a>' : ''}<a class="btn o" href="#" onclick="A.logout();return false">Log out</a></div><h2>Orders</h2>${o.map(x => `<div class="row"><a href="#/order/${x._id}">#${x._id.slice(-6).toUpperCase()}</a><span>${new Date(x.createdAt).toLocaleDateString('en-IN')}</span><span>${inr(x.total)}</span>${steps(x.status)}</div>`).join('') || '<p class="muted">No orders yet.</p>'}<h2>Profile & saved address</h2>`; form('af', inp('name', 'Name', 'text', user.name) + ['phone', 'line1', 'city', 'state', 'pincode'].map(k => inp(k, k, 'text', a[k])).join(''), 'Save', async d => { const { name, ...address } = d; user = await api('/me', 'PUT', { name, address: { name, ...address } }); document.getElementById('err').textContent = 'Saved'; }); },
-    order: async id => {
-      const o = await api('/orders/' + id);
-      app.innerHTML = `<h1>Order #${id.slice(-6).toUpperCase()}</h1><p>${o.paid ? 'Payment received. Thank you!' : 'Awaiting payment'}</p>${steps(o.status)}${o.trackingId ? `<p>Courier: <b>${esc(o.courier || 'Partner')}</b> · Tracking ID: <b>${esc(o.trackingId)}</b>${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Track</a>` : ''}</p>` : ''}${o.items.map(i => `<div class="row"><span>${esc(i.name)}</span><span>${i.qty} × ${inr(i.price)}</span></div>`).join('')}<p>Ships to ${esc(o.address.name)}, ${esc(o.address.line1)}, ${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.pincode)}</p><h2>Total ${inr(o.total)}</h2>`;
-      if (o.paid && o.status !== 'cancelled') {
-        app.insertAdjacentHTML('beforeend', '<h2>Request return / issue</h2>');
-        form('retf', inp('reason', 'Reason (damaged / wrong item / other)', 'text', '', 'required') + inp('details', 'Details', 'text', ''), 'Submit return request', async d => { await api('/returns', 'POST', { orderId: id, ...d }); document.getElementById('err').textContent = 'Return request submitted.'; });
+    account: async () => {
+      if (!user) return (location.hash = '#/login');
+      const missingCartIds = cart.filter(c => !c.image).map(c => c.id);
+      const [orders, wishItems, cartProds] = await Promise.all([
+        api('/orders/mine'),
+        user.wishlist && user.wishlist.length ? api('/products?ids=' + user.wishlist.join(',')) : Promise.resolve([]),
+        missingCartIds.length ? api('/products?ids=' + missingCartIds.join(',')) : Promise.resolve([])
+      ]);
+      if (cartProds.length) {
+        const byId = Object.fromEntries(cartProds.map(p => [p._id, p]));
+        let changed = false;
+        cart.forEach(c => { if (!c.image && byId[c.id] && byId[c.id].image) { c.image = byId[c.id].image; changed = true; } });
+        if (changed) save();
       }
+      const a = user.address || {}, parts = String(user.name || 'U').trim().split(/\s+/);
+      const initials = (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+      const joined = user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : '';
+      let accSec = A.accSec || 'overview';
+      const statusCls = s => s === 'delivered' ? 'ok' : (s === 'cancelled' ? '' : 'warn');
+      app.innerHTML = `<div class="acc-page">
+        <nav class="acc-pills" aria-label="Account sections">
+          <button data-go="overview">Overview</button>
+          <button data-go="addresses">Addresses</button>
+          ${user.role === 'admin' ? '<a href="#/admin">Admin</a>' : ''}
+          <button class="acc-out" data-out>Sign out</button>
+        </nav>
+        <div class="acc-wrap">
+          <nav class="acc-side" aria-label="Account">
+            <button data-go="overview">Overview</button>
+            <button data-go="orders">Orders</button>
+            <button data-go="wishlist">Wishlist <span class="acc-badge" data-ac="wish">0</span></button>
+            <button data-go="cart">Cart <span class="acc-badge" data-ac="cart">0</span></button>
+            <button data-go="addresses">Addresses &amp; contact</button>
+            ${user.role === 'admin' ? '<a href="#/admin">Admin dashboard</a>' : ''}
+            <hr>
+            <button class="acc-out" data-out>Sign out</button>
+          </nav>
+          <div>
+            <section class="acc-sec" id="acc-overview">
+              <div class="acc-head"><div class="acc-av">${esc(initials)}</div><div><h1>Hi, ${esc(parts[0])}</h1><p class="acc-sub" style="margin:0">${joined ? 'Member since ' + joined + ' · ' : ''}${esc(user.email)}</p></div></div>
+              <div class="acc-grid acc-g3" style="margin-bottom:14px">
+                <div class="acc-card acc-stat"><b>${orders.length}</b><span>Orders placed</span></div>
+                <div class="acc-card acc-stat"><b data-ac="wish">0</b><span>In wishlist</span></div>
+                <div class="acc-card acc-stat"><b data-ac="cart">0</b><span>In cart</span></div>
+              </div>
+              <div class="acc-card"><h2>Latest order</h2>${orders[0] ? `<div class="acc-row"><div><a href="#/order/${orders[0]._id}" style="font-weight:700;text-decoration:none">#${orders[0]._id.slice(-6).toUpperCase()}</a><div style="font-size:13px;color:var(--mut)">${new Date(orders[0].createdAt).toLocaleDateString('en-IN')} · ${inr(orders[0].total)} · ${(orders[0].items || []).length} item(s)</div></div><span class="acc-tag ${statusCls(orders[0].status)}">${esc(orders[0].status)}</span></div>` : '<p class="acc-empty" style="padding:14px">No orders placed yet. <a href="#/shop" style="color:var(--ink)">Browse cars →</a></p>'}</div>
+            </section>
+            <section class="acc-sec" id="acc-orders">
+              <h1>Orders</h1><p class="acc-sub">Track and revisit your past purchases.</p>
+              <div class="acc-card">${orders.length ? orders.map(o => `<div class="acc-row"><div><a href="#/order/${o._id}" style="font-weight:700;text-decoration:none">#${o._id.slice(-6).toUpperCase()}</a><div style="font-size:13px;color:var(--mut)">Placed ${new Date(o.createdAt).toLocaleDateString('en-IN')} · ${inr(o.total)}</div></div><span class="acc-tag ${statusCls(o.status)}">${esc(o.status)}</span></div>`).join('') : '<div class="acc-empty">No orders yet.</div>'}</div>
+            </section>
+            <section class="acc-sec" id="acc-wishlist">
+              <h1>Wishlist</h1><p class="acc-sub">Cars you are saving for later.</p>
+              <div class="acc-grid acc-g3" id="acc-wlist"></div>
+            </section>
+            <section class="acc-sec" id="acc-cart">
+              <h1>Your cart</h1><p class="acc-sub">Review items before checkout.</p>
+              <div class="acc-grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start" id="acc-cartgrid">
+                <div class="acc-card" id="acc-clist"></div>
+                <div class="acc-card"><h2>Summary</h2>
+                  <div class="acc-sum"><span>Subtotal</span><span id="acc-sub">₹0</span></div>
+                  <div class="acc-sum" id="acc-disc-row" style="display:none"><span>Discount</span><span id="acc-disc">₹0</span></div>
+                  <div class="acc-sum"><span>Shipping</span><span id="acc-ship">₹0</span></div>
+                  <div class="acc-sum t"><span>Total</span><span id="acc-tot">₹0</span></div>
+                  <a class="acc-btn red" style="width:100%;margin-top:14px" id="acc-co" href="#/checkout">Secure checkout</a>
+                  <p style="font-size:12px;color:var(--mut);margin:10px 0 0">Payments are processed and verified securely through Cashfree.</p>
+                </div>
+              </div>
+            </section>
+            <section class="acc-sec" id="acc-addresses">
+              <h1>Addresses &amp; contact</h1><p class="acc-sub">Where we deliver and how we reach you.</p>
+              <div class="acc-grid acc-g2" style="margin-bottom:14px">
+                <div class="acc-card"><h2>Contact</h2>
+                  <div class="acc-row"><span style="color:var(--mut)">Name</span><span>${esc(user.name)}</span></div>
+                  <div class="acc-row"><span style="color:var(--mut)">Email</span><span>${esc(user.email)} <span class="acc-tag ok">Verified</span></span></div>
+                  <div class="acc-row"><span style="color:var(--mut)">Phone</span><span>${a.phone ? esc(a.phone) : '<span style="color:var(--mut)">Not added</span>'}</span></div>
+                </div>
+                <form class="acc-card" id="acc-af"><h2>Edit profile &amp; address</h2>
+                  <label class="f">Full name<input class="t" name="name" value="${esc(user.name)}" required autocomplete="name"></label>
+                  <label class="f">Phone (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" placeholder="98XXXXXXXX"></label>
+                  <label class="f">Street address<input class="t" name="line1" value="${esc(a.line1 || '')}" placeholder="Flat, street, area" autocomplete="street-address"></label>
+                  <div class="acc-grid acc-g2" style="gap:10px"><label class="f">City<input class="t" name="city" value="${esc(a.city || '')}" placeholder="City"></label><label class="f">State<input class="t" name="state" value="${esc(a.state || '')}" placeholder="State"></label></div>
+                  <label class="f">PIN code<input class="t" name="pincode" inputmode="numeric" maxlength="6" value="${esc(a.pincode || '')}" placeholder="6-digit PIN"></label>
+                  <button class="acc-btn" style="width:100%">Save address</button>
+                </form>
+              </div>
+              ${a.line1 ? `<div class="acc-card"><h2>Saved address</h2><div class="acc-row"><div><b>${esc(a.name || user.name)}</b> <span class="acc-tag">Default</span><div style="color:var(--mut);font-size:14px">${esc([a.line1, a.city, a.state, a.pincode].filter(Boolean).join(', '))}${a.phone ? ' · ' + esc(a.phone) : ''}</div></div></div></div>` : ''}
+            </section>
+          </div>
+        </div>
+        <nav class="acc-mnav" aria-label="Account mobile">
+          <button data-go="overview">Overview</button><button data-go="orders">Orders</button><button data-go="wishlist">Wishlist</button><button data-go="cart">Cart</button>
+        </nav>
+        <div class="acc-toast" id="acc-toast" role="status"></div>
+      </div>`;
+      const page = app.querySelector('.acc-page');
+      let wList = wishItems.slice();
+      const toast = m => { const t = document.getElementById('acc-toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); };
+      const goSec = id => {
+        if (!document.getElementById('acc-' + id)) id = 'overview';
+        accSec = A.accSec = id;
+        page.querySelectorAll('.acc-sec').forEach(s => s.classList.toggle('on', s.id === 'acc-' + id));
+        page.querySelectorAll('[data-go]').forEach(b => { if (b.dataset.go === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+        window.scrollTo(0, 0);
+      };
+      const renderLists = () => {
+        document.getElementById('acc-wlist').innerHTML = wList.length ? wList.map(p => `<div class="acc-card acc-pc"><a href="#/p/${p._id}" class="acc-pimg">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : `<span style="color:${esc(p.color || '#999')}">●</span>`}</a><div><b>${esc(p.name)}</b><div style="font-size:13px;color:var(--mut)">${esc(p.brand)} · ${esc(p.scale)}</div></div><div class="acc-price">${inr(p.price)}</div><div style="display:flex;gap:8px"><button class="acc-btn red sm" style="flex:1" data-mv="${p._id}" ${p.stock < 1 ? 'disabled' : ''}>Move to cart</button><button class="acc-btn ghost sm" data-rw="${p._id}" aria-label="Remove ${esc(p.name)}">✕</button></div></div>`).join('') : '<div class="acc-card acc-empty" style="grid-column:1/-1">Your wishlist is empty.</div>';
+        document.getElementById('acc-clist').innerHTML = cart.length ? cart.map((c, idx) => `<div class="acc-row"><div style="display:flex;gap:12px;align-items:center"><div class="acc-thumb">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}">` : '<span style="color:#999">●</span>'}</div><div><a href="#/p/${c.id}" style="font-weight:700;text-decoration:none">${esc(c.name)}</a><div style="font-size:13px;color:var(--mut)">${inr(c.price)} each</div></div></div><div style="display:flex;gap:10px;align-items:center"><div class="acc-qty"><button data-q="${idx}" data-d="-1" aria-label="Decrease">−</button><span>${c.qty}</span><button data-q="${idx}" data-d="1" aria-label="Increase">+</button></div><button class="acc-btn ghost sm" data-rc="${idx}" aria-label="Remove ${esc(c.name)}">✕</button></div></div>`).join('') : '<div class="acc-empty">Your cart is empty.</div>';
+        const t = totals();
+        document.getElementById('acc-sub').textContent = inr(t.sub);
+        const dr = document.getElementById('acc-disc-row');
+        if (t.d) { dr.style.display = 'flex'; document.getElementById('acc-disc').textContent = '−' + inr(t.d); } else dr.style.display = 'none';
+        document.getElementById('acc-ship').textContent = t.sh ? inr(t.sh) : 'Free';
+        document.getElementById('acc-tot').textContent = inr(t.t);
+        const co = document.getElementById('acc-co');
+        if (!cart.length) { co.style.opacity = '.4'; co.style.pointerEvents = 'none'; } else { co.style.opacity = ''; co.style.pointerEvents = ''; }
+        const cc = cart.reduce((n, c) => n + c.qty, 0);
+        page.querySelectorAll('[data-ac="wish"]').forEach(el => (el.textContent = wList.length));
+        page.querySelectorAll('[data-ac="cart"]').forEach(el => (el.textContent = cc));
+      };
+      page.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.go) return goSec(b.dataset.go);
+        if (b.hasAttribute('data-out')) return A.logout();
+        if (b.dataset.mv) {
+          const item = wList.find(p => p._id === b.dataset.mv);
+          if (item) {
+            A.cache[item._id] = item; A.add(item._id, 1);
+            user.wishlist = await api('/wish/' + item._id, 'POST').catch(() => user.wishlist);
+            wList = wList.filter(p => p._id !== item._id);
+            renderLists(); toast('Moved to cart');
+          }
+        } else if (b.dataset.rw) {
+          const id = b.dataset.rw;
+          user.wishlist = await api('/wish/' + id, 'POST').catch(() => user.wishlist);
+          wList = wList.filter(p => p._id !== id);
+          renderLists(); toast('Removed from wishlist');
+        } else if (b.dataset.q !== undefined) {
+          const idx = +b.dataset.q, d = +b.dataset.d;
+          if (cart[idx]) { cart[idx].qty = Math.max(1, Math.min(10, cart[idx].qty + d)); save(); renderLists(); }
+        } else if (b.dataset.rc !== undefined) {
+          cart.splice(+b.dataset.rc, 1); save(); renderLists();
+        }
+      });
+      document.getElementById('acc-af').onsubmit = async ev => {
+        ev.preventDefault();
+        const f = Object.fromEntries(new FormData(ev.target)), { name, ...address } = f;
+        try { user = await api('/me', 'PUT', { name, address: { name, ...address } }); toast('Address saved'); }
+        catch (x) { toast(x.message); }
+      };
+      renderLists(); goSec(accSec);
     },
-    wish: async () => { if (!user) return (location.hash = '#/login'); const l = user.wishlist.length ? await api('/products?ids=' + user.wishlist.join(',')) : []; app.innerHTML = `<h1>Wishlist</h1><div class="grid">${l.map(card).join('') || '<p class="muted">Nothing saved yet.</p>'}</div>`; },
+    order: async id => {
+      if (location.hash.includes('cf_verify=1')) {
+        try { await api('/orders/verify', 'POST', { orderId: id }); cart = []; save(); } catch {}
+      }
+      const o = await api('/orders/' + id);
+      const st = ['confirmed', 'packed', 'shipped', 'delivered'];
+      const curIdx = st.indexOf(o.status);
+      const stepHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0">${st.map((s, i) => `<span class="acc-tag ${o.status === 'cancelled' ? '' : (i <= curIdx ? 'ok' : '')}" style="text-transform:capitalize;${i === curIdx && o.status !== 'cancelled' ? 'font-weight:700' : ''}">${s}</span>`).join('')}${o.status === 'cancelled' ? '<span class="acc-tag" style="background:#fde8e8;color:var(--red);font-weight:700">Cancelled</span>' : ''}</div>`;
+      app.innerHTML = `<div class="acc-page"><div style="max-width:1100px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px"><div><h1>Order #${id.slice(-6).toUpperCase()}</h1><p class="acc-sub" style="margin:0">${o.paid ? 'Payment received. Thank you!' : 'Awaiting payment'}</p>${stepHtml}</div><a class="acc-btn ghost sm" href="#/account" onclick="A.accSec='orders'">&larr; All orders</a></div><div class="acc-grid" id="acc-cartgrid" style="grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:18px"><div style="display:grid;gap:14px"><div class="acc-card"><h2>Items</h2>${o.items.map(i => `<div class="acc-row"><span style="font-weight:600">${esc(i.name)}</span><span style="color:var(--mut)">${i.qty} &times; ${inr(i.price)}</span></div>`).join('')}<div style="margin-top:12px">${o.subtotal != null ? `<div class="acc-sum"><span>Subtotal</span><span>${inr(o.subtotal)}</span></div>` : ''}${o.discount ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(o.discount)}</span></div>` : ''}${o.shipping != null ? `<div class="acc-sum"><span>Shipping</span><span>${o.shipping ? inr(o.shipping) : 'Free'}</span></div>` : ''}<div class="acc-sum t"><span>Total</span><span>${inr(o.total)}</span></div></div></div>${o.trackingId ? `<div class="acc-card"><h2>Shipment tracking</h2><div class="acc-row"><span><b>${esc(o.courier || 'Partner')}</b> &middot; ${esc(o.trackingId)}</span>${o.trackingUrl ? `<a class="acc-btn sm" href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Track package &rarr;</a>` : ''}</div></div>` : ''}</div><div style="display:grid;gap:14px"><div class="acc-card"><h2>Delivery address</h2><p style="margin:0;color:var(--mut);line-height:1.6"><b style="color:var(--ink)">${esc(o.address.name)}</b><br>${esc(o.address.line1)}<br>${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.pincode)}${o.address.phone ? '<br>' + esc(o.address.phone) : ''}</p></div>${o.paid && o.status !== 'cancelled' ? `<div class="acc-card"><details><summary style="cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>Need help or return?</span><span class="acc-btn ghost sm">Open</span></summary><form id="retf" style="max-width:none;margin-top:14px"><label class="f">Reason (damaged / wrong item / other)<input class="t" name="reason" type="text" required></label><label class="f">Details<input class="t" name="details" type="text"></label><button class="acc-btn" type="submit" style="width:100%">Submit return request</button><div id="err" style="font-size:13px;margin-top:10px;color:var(--red)"></div></form></details></div>` : ''}</div></div></div></div>`;
+      const rf = document.getElementById('retf');
+      if (rf) rf.onsubmit = async e => {
+        e.preventDefault();
+        const err = document.getElementById('err');
+        try {
+          await api('/returns', 'POST', { orderId: id, ...Object.fromEntries(new FormData(e.target)) });
+          err.style.color = 'var(--ok)';
+          err.textContent = 'Return request submitted.';
+          rf.reset();
+        } catch (x) {
+          err.style.color = 'var(--red)';
+          err.textContent = x.message;
+        }
+      };
+    },
+    wish: async () => { A.accSec = 'wishlist'; return user ? views.account() : (location.hash = '#/login'); },
     admin: async () => {
       if (!user || user.role !== 'admin') return (app.innerHTML = '<h1>Admins only</h1>');
       const [d, ps] = await Promise.all([api('/admin/all'), api('/products?all=1')]), e = A.edit || {}, tab = A.tab || 'products';
@@ -841,7 +1102,7 @@ function client() {
 <h2>14. Contact and Privacy Grievances</h2>
 <p>For questions, concerns, requests, or complaints regarding this Privacy Policy or the handling of your personal information, you may contact us through the details below.</p>
 <p><strong>Brand / Business Name:</strong> Pit Stop<br>
-<strong>Email:</strong> hello@pitstop.example<br>
+<strong>Email:</strong> pitstop.contacts@gmail.com<br>
 <strong>Business Address:</strong> [REGISTERED / PRINCIPAL BUSINESS ADDRESS]<br>
 <strong>Grievance Contact:</strong> [NAME OR DESIGNATED CONTACT]<br>
 <strong>Contact Number:</strong> [BUSINESS PHONE NUMBER]</p>
@@ -956,7 +1217,7 @@ function client() {
 <p>For assistance relating to orders, payments, shipping, cancellations, returns, or these terms, please contact us using the details below.</p>
 <p><strong>Business Name:</strong> Pit Stop<br>
 <strong>Legal Business Name:</strong> [REGISTERED LEGAL NAME, IF DIFFERENT]<br>
-<strong>Email:</strong> hello@pitstop.example<br>
+<strong>Email:</strong> pitstop.contacts@gmail.com<br>
 <strong>Contact Number:</strong> [BUSINESS PHONE NUMBER]<br>
 <strong>Business Address:</strong> [PRINCIPAL BUSINESS ADDRESS]<br>
 <strong>Grievance Officer:</strong> [NAME / DESIGNATED PERSON]<br>
@@ -1013,7 +1274,7 @@ function client() {
 <hr style="border:0;border-top:1px solid #eee;margin:32px 0">
 <p><strong>Still have questions?</strong></p>
 <p>We are always happy to help you find the right addition to your collection.</p>
-<p>Contact us at: <a href="mailto:hello@pitstop.example">hello@pitstop.example</a></p>
+<p>Contact us at: <a href="mailto:pitstop.contacts@gmail.com">pitstop.contacts@gmail.com</a></p>
 <p><strong>Pit Stop</strong> — Small Scale. Serious Passion.</p>
 </article>`;
         return;
@@ -1092,7 +1353,7 @@ function client() {
 <h2>13. Contact Us</h2>
 <p>If you have questions regarding shipping, delivery, tracking, or a specific order, please contact our support team.</p>
 <p><strong>Brand Name:</strong> Pit Stop<br>
-<strong>Email:</strong> hello@pitstop.example<br>
+<strong>Email:</strong> pitstop.contacts@gmail.com<br>
 <strong>Contact Number:</strong> [BUSINESS PHONE NUMBER]<br>
 <strong>Business Address:</strong> [BUSINESS ADDRESS]<br>
 <strong>Support Hours:</strong> [WORKING DAYS AND HOURS]</p>
@@ -1101,7 +1362,7 @@ function client() {
 </article>`;
         return;
       }
-      const T = { contact: 'Write to hello@pitstop.example or send a message below. We reply within one working day.' };
+      const T = { contact: 'Write to pitstop.contacts@gmail.com or send a message below. We reply within one working day.' };
       app.innerHTML = `<h1 style="text-transform:capitalize">${esc(pg)}</h1><p style="max-width:680px;font-size:18px;line-height:1.7">${esc(T[pg] || 'Page not found.')}</p>`;
       if (pg === 'contact') form('iqf', inp('name', 'Name', 'text', user ? user.name : '', 'required') + inp('email', 'Email', 'email', user ? user.email : '', 'required') + inp('message', 'Message', 'text', '', 'required'), 'Send message', async d => { await api('/inquiries', 'POST', d); document.getElementById('err').textContent = 'Message sent! We will get back to you soon.'; });
     }
