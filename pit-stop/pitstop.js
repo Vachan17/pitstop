@@ -158,7 +158,7 @@ app.delete('/api/admin/coupons/:id', adm, w(async (q, s) => { await Coupon.findB
 
 const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth;overflow-x:clip}body{margin:0;overflow-x:clip;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#f5f5f5;background:#000}a{color:inherit}button,a,input,select{touch-action:manipulation}
 header{display:flex;align-items:center;gap:28px;padding:18px 2vw 18px 5vw;border-bottom:1px solid #e5e5e5;position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);color:#111;backdrop-filter:blur(8px);flex-wrap:wrap}
-.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}header nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}header nav a{text-decoration:none;color:#555}header nav a:hover{color:#111}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-user"]{width:28px;height:28px}.nav-ico img[src*="icon-cart"]{width:28px;height:28px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#111;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}
+.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}header nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}header nav a{text-decoration:none;color:#555}header nav a:hover{color:#111}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-shop"]{width:22px;height:22px}.nav-ico img[src*="icon-user"]{width:22px;height:22px}.nav-ico img[src*="icon-cart"]{width:22px;height:22px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#111;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}.nav-user{position:relative;display:inline-flex;align-items:center}.nav-pop{position:absolute;top:calc(100% + 10px);right:0;min-width:200px;background:#fff;color:#111;border:1px solid #e5e5e5;border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.1);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .15s,transform .15s;z-index:30;text-align:left}.nav-pop b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}.nav-pop span{display:block;font-size:12px;color:#666;line-height:1.45;word-break:break-word}.nav-user:hover .nav-pop,.nav-user:focus-within .nav-pop{opacity:1;pointer-events:auto;transform:none}
 main{max-width:1100px;margin:0 auto;padding:6vh 5vw;min-height:70vh}main>*{animation:pgIn .24s ease-out both}@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(34px,7vw,80px);line-height:1.02;font-weight:600;letter-spacing:-.03em;margin:0 0 24px}h2{font-weight:600;font-size:24px;margin:48px 0 16px}
 .btn{display:inline-block;background:#fff;color:#000;border:1px solid #fff;padding:12px 26px;text-decoration:none;cursor:pointer;font:inherit}.btn:hover{background:#000;color:#fff}.btn.o{background:#000;color:#fff}.btn.o:hover{background:#fff;color:#000}.btn:disabled{opacity:.3}
@@ -183,25 +183,51 @@ form{display:grid;gap:14px;max-width:460px}label{display:grid;gap:4px;font-size:
 .auth-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:22px 0 0;font-size:13px;color:#777}
 .auth-links a{color:#111;text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
 .auth-links a:hover{border-bottom-color:#111}
-.acc-page{--red:#e10600;--ink:#0b0b0c;--mut:#6b6f76;--line:#e8e8ea;--soft:#f6f6f7;--ok:#0a8f4e;--yel:#ffe500;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:-6vh;background:#fff;color:var(--ink);min-height:76vh;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.acc-wrap{max-width:min(1320px,94vw);margin:0 auto;padding:32px 24px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;align-items:start}
-.acc-side{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;position:sticky;top:90px;align-self:start}
-.acc-side button,.acc-side a{display:flex;align-items:center;width:100%;gap:10px;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;color:var(--mut);font:inherit;cursor:pointer;text-decoration:none}
-.acc-side button:hover,.acc-side a:hover{background:var(--soft);color:var(--ink)}
-.acc-side button[aria-current=page]{background:var(--ink);color:#fff}
-.acc-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
-.acc-side hr{border:0;border-top:1px solid var(--line);margin:8px 0;width:100%}
-.acc-out{color:var(--red)!important}
-.acc-page h1{font-size:26px;margin:0 0 4px;color:var(--ink);letter-spacing:-.02em}
-.acc-page h2{font-size:17px;margin:0 0 12px;color:var(--ink)}
+.acc-page{--red:#c8102e;--ink:#111;--mut:#707070;--line:#ececec;--soft:#f6f6f6;--ok:#1f8a4c;--yel:#ffe500;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:-6vh;background:#fff;color:var(--ink);min-height:76vh;font:400 15px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.acc-inner{max-width:920px;margin:0 auto;padding:36px clamp(20px,5vw,40px) 72px}
+.acc-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.acc-me{display:flex;align-items:center;gap:12px}
+.acc-av{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;font-size:15px;border:1px solid var(--line);flex:none}
+.acc-me h1{font-size:16px;font-weight:600;margin:0;line-height:1.25;color:var(--ink);letter-spacing:0}
+.acc-me span{display:block;color:var(--mut);font-size:12px;line-height:1.3}
+.acc-tabs{display:flex;justify-content:center;gap:34px;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin-bottom:36px}
+.acc-tabs::-webkit-scrollbar{display:none}
+.acc-tabs button,.acc-tabs a{border:0;background:none;padding:14px 0;color:var(--mut);white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;font:inherit;cursor:pointer;text-decoration:none}
+.acc-tabs button:hover,.acc-tabs a:hover{color:var(--ink)}
+.acc-tabs button[aria-current]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.acc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 48px}
+.acc-stat{background:var(--soft);border:1px solid transparent;border-radius:16px;padding:24px 26px;text-align:center;cursor:pointer;font:inherit;width:100%;transition:border-color .15s,transform .15s}
+.acc-stat:hover{border-color:#d8d8d8;transform:translateY(-1px)}
+.acc-stat b{display:block;font-size:36px;font-weight:500;letter-spacing:-.02em;line-height:1.1;color:var(--ink)}
+.acc-stat span{color:var(--mut);font-size:14px}
+.acc-block{margin-bottom:44px}
+.acc-bhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.acc-page h1{font-size:24px;font-weight:600;margin:0 0 4px;color:var(--ink);letter-spacing:-.02em}
+.acc-page h2{font-size:20px;font-weight:600;margin:0 0 12px;color:var(--ink);letter-spacing:-.01em}
+.acc-bhead h2{margin:0}
+.acc-link{border:0;background:none;padding:0;font:inherit;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line);cursor:pointer}
+.acc-link:hover{color:var(--ink);text-decoration-color:var(--ink)}
+.acc-tbl{width:100%;border-collapse:collapse}
+.acc-tbl th{text-align:left;font-weight:400;color:var(--mut);font-size:13px;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.acc-tbl td{padding:18px 12px 18px 0;border-bottom:1px solid var(--line)}
+.acc-tbl th:last-child,.acc-tbl td:last-child{text-align:right;padding-right:0}
+.acc-tbl td.id,.acc-tbl td.tot{font-weight:500}
+.acc-tbl td.id a{color:var(--ink);text-decoration:none}.acc-tbl td.id a:hover{text-decoration:underline}
+.acc-status{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-size:14px;text-transform:capitalize}
+.acc-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.acc-status.warn{color:#b45309}.acc-status.bad{color:var(--red)}
+.acc-addr{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border:1px solid var(--line);border-radius:16px;padding:24px 26px}
+.acc-addr p{margin:0;color:var(--mut)}.acc-addr strong{display:block;color:var(--ink);font-weight:500;margin-bottom:2px}
+.acc-pillbtn{display:inline-block;padding:10px 22px;border-radius:99px;background:var(--ink);color:#fff;font-weight:500;font-size:14px;border:1px solid var(--ink);cursor:pointer;font-family:inherit;text-decoration:none;transition:opacity .15s}
+.acc-pillbtn:hover{opacity:.82}
+.acc-outwrap{text-align:center;margin-top:8px}
+.acc-outlink{border:0;background:none;color:var(--red);font:inherit;font-size:14px;cursor:pointer;padding:6px 12px}
+.acc-outlink:hover{text-decoration:underline}
 .acc-sub{color:var(--mut);margin:0 0 20px}
-.acc-card{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.acc-card{border:1px solid var(--line);border-radius:16px;padding:20px;background:#fff}
 .acc-grid{display:grid;gap:14px}.acc-g2{grid-template-columns:repeat(2,1fr)}.acc-g3{grid-template-columns:repeat(3,1fr)}
-.acc-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
-.acc-av{width:64px;height:64px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;border:3px solid var(--yel);flex:none}
-.acc-stat b{display:block;font-size:24px}.acc-stat span{color:var(--mut);font-size:13px}
-.acc-btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
-.acc-btn.red{background:var(--red);border-color:var(--red)}.acc-btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}.acc-btn.sm{padding:6px 10px;font-size:13px}.acc-btn:hover{opacity:.88}.acc-btn:disabled{opacity:.35;cursor:not-allowed}
+.acc-btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:99px;padding:9px 18px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.acc-btn.red{background:var(--red);border-color:var(--red)}.acc-btn.ghost{background:#fff;color:var(--ink);border-color:#d9d9d9}.acc-btn.sm{padding:7px 14px;font-size:13px}.acc-btn:hover{opacity:.85}.acc-btn:disabled{opacity:.35;cursor:not-allowed}
 .acc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.acc-row:last-child{border:0}
 .acc-tag{font-size:12px;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--mut)}.acc-tag.ok{background:#e6f6ee;color:var(--ok)}.acc-tag.warn{background:#fff6cc;color:#7a6200}
 .acc-thumb{width:64px;height:48px;border-radius:10px;background:#0a0a0c;display:grid;place-items:center;flex:none;overflow:hidden}.acc-thumb img{width:100%;height:100%;object-fit:contain}
@@ -210,25 +236,58 @@ form{display:grid;gap:14px;max-width:460px}label{display:grid;gap:4px;font-size:
 .acc-price{font-weight:700}
 .acc-qty{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .acc-qty button{border:0;background:#fff;color:var(--ink);width:28px;height:28px;cursor:pointer;font:inherit}.acc-qty span{width:28px;text-align:center;line-height:28px}
-.acc-sum{display:flex;justify-content:space-between;padding:4px 0;color:var(--mut)}.acc-sum.t{color:var(--ink);font-weight:800;font-size:17px;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.acc-sum{display:flex;justify-content:space-between;padding:4px 0;color:var(--mut)}.acc-sum.t{color:var(--ink);font-weight:700;font-size:17px;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
 .acc-page label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:10px;text-transform:none;letter-spacing:0}
 .acc-page input.t{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
 .acc-page input.t:focus{outline:2px solid var(--ink);border-color:transparent}
 .acc-sec{display:none}.acc-sec.on{display:block}
 .acc-empty{text-align:center;color:var(--mut);padding:26px}
-.acc-toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:20}
+.acc-toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:20}
 .acc-toast.show{opacity:1}
-.acc-mnav,.acc-pills{display:none}
-@media(max-width:800px){
-.acc-wrap{grid-template-columns:1fr;padding:16px 16px 90px}
-.acc-side{display:none}.acc-g2,.acc-g3{grid-template-columns:1fr}
+.ord-page{max-width:1160px;margin:0 auto;padding:36px clamp(20px,5vw,64px) 96px}
+.ord-back{color:var(--mut);font-size:14px;text-decoration:none}.ord-back:hover{color:var(--ink)}
+.ord-title{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin:14px 0 32px}
+.ord-title h1{margin:0;font-size:36px;font-weight:500;letter-spacing:-.02em;line-height:1.1;color:var(--ink)}
+.ord-title p{margin:6px 0 0;color:var(--mut)}
+.ord-placed{color:var(--mut);font-size:14px;text-align:right}.ord-placed b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+.ord-track{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:40px}
+.ord-step{position:relative;padding-top:26px;color:var(--mut);font-size:14px;text-transform:capitalize}
+.ord-step::before{content:"";position:absolute;top:5px;left:0;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #d4d4d4;z-index:1}
+.ord-step::after{content:"";position:absolute;top:10px;left:12px;right:0;height:2px;background:var(--line)}
+.ord-step:last-child::after{display:none}
+.ord-step.done{color:var(--ink);font-weight:500}.ord-step.done::before{background:var(--ok);border-color:var(--ok)}
+.ord-grid{display:grid;grid-template-columns:1fr 380px;gap:48px;align-items:start}
+.ord-sec{margin-bottom:40px}
+.ord-sec h2{margin:0 0 14px;font-size:18px;font-weight:600;letter-spacing:-.01em;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ord-item{display:flex;align-items:center;gap:18px;padding:10px 0;border-bottom:1px solid var(--line)}.ord-item:last-child{border:0}
+.ord-thumb{width:84px;height:84px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:#b5b5b5;flex:none;overflow:hidden}.ord-thumb img{width:100%;height:100%;object-fit:contain}
+.ord-item .nm{font-weight:500;font-size:16px;color:var(--ink)}.ord-item .q{color:var(--mut);font-size:14px}.ord-item .p{margin-left:auto;font-weight:500;color:var(--ink)}
+.ord-help{border-top:1px solid var(--line);padding-top:18px}
+.ord-help summary{cursor:pointer;color:var(--mut);font-size:14px;list-style:none}.ord-help summary::-webkit-details-marker{display:none}
+.ord-help summary u{color:var(--ink);text-underline-offset:4px}.ord-help[open] summary{margin-bottom:22px}
+.ord-note{color:var(--mut);font-size:14px;max-width:520px;margin:0 0 20px}.ord-note a,.ord-chk a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.ord-fld{margin-bottom:18px;max-width:520px}.ord-fld label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px;text-transform:none;letter-spacing:0}
+.ord-fld select,.ord-fld textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #dcdcdc;border-radius:12px;padding:12px 14px}
+.ord-fld textarea{min-height:110px;resize:vertical}.ord-fld select:focus,.ord-fld textarea:focus{outline:none;border-color:var(--ink)}
+.ord-chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mut);margin-bottom:20px;max-width:520px;text-transform:none;letter-spacing:0}.ord-chk input{margin-top:4px;width:auto}
+.ord-aside{position:sticky;top:24px;display:flex;flex-direction:column;gap:20px}
+.ord-aside .acc-card{border-radius:18px;padding:24px 26px}
+.ord-aside .acc-card h2{margin-bottom:16px;padding:0;border:0}
+.ord-addr{line-height:1.7;color:var(--mut)}.ord-addr b{display:block;color:var(--ink);font-weight:500}
+@media(max-width:900px){
+.ord-grid{grid-template-columns:1fr;gap:36px}
+.ord-aside{position:static;order:-1}
+.ord-title h1{font-size:30px}.ord-placed{text-align:left}
+}
+@media(max-width:700px){
+.acc-tabs{justify-content:flex-start;gap:24px}
+.acc-stats{gap:10px;margin:0 0 36px}
+.acc-stat{padding:18px 6px}
+.acc-stat span{font-size:13px}
+.acc-stat b{font-size:28px}
+.acc-tbl th.hm,.acc-tbl td.hm{display:none}
+.acc-g2,.acc-g3{grid-template-columns:1fr}
 #acc-cartgrid{grid-template-columns:1fr!important}
-.acc-mnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:12;overflow-x:auto}
-.acc-mnav button{flex:1;min-width:64px;border:0;background:none;font-size:11px;color:var(--mut);padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}
-.acc-mnav button[aria-current=page]{color:var(--red);font-weight:700}
-.acc-pills{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto}
-.acc-pills button,.acc-pills a{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:var(--mut);white-space:nowrap;cursor:pointer;text-decoration:none;font-family:inherit}
-.acc-pills button[aria-current=page]{background:var(--ink);color:#fff;border-color:var(--ink)}
 }
 footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:12px 24px;padding:40px 5vw;border-top:1px solid #e5e5e5;background:#fff;color:#555}footer a{text-decoration:none}footer a:hover{color:#111}
 .adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:0 0 24px}
@@ -382,7 +441,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .wait .c,.wait .stage,.wait .title span{animation-play-state:paused!important}
 .wait .float{opacity:0}`;
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
-<header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop">Shop</a><span id="who"></span></nav></header>
+<header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop" class="nav-ico" aria-label="Shop" title="Shop"><img src="/img/icon-shop.png" alt="Shop"></a><span id="who"></span></nav></header>
 <section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div></section>
 <main id="app"></main><footer>${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p === 'faq' ? 'FAQ' : p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -804,86 +863,78 @@ function client() {
       const avColors = [['#fde8e8', '#b91c1c', '#fecaca'], ['#e0f2fe', '#0369a1', '#bae6fd'], ['#dcfce7', '#15803d', '#bbf7d0'], ['#fef3c7', '#b45309', '#fde68a'], ['#f3e8ff', '#7e22ce', '#e9d5ff'], ['#ffedd5', '#c2410c', '#fed7aa']];
       const [avBg, avFg, avBd] = avColors[[...String(user.email || user.name || '0')].reduce((s, c) => s + c.charCodeAt(0), 0) % avColors.length];
       let accSec = A.accSec || 'overview';
-      const statusCls = s => s === 'delivered' ? 'ok' : (s === 'cancelled' ? '' : 'warn');
-      app.innerHTML = `<div class="acc-page">
-        <nav class="acc-pills" aria-label="Account sections">
-          <button data-go="overview">Overview</button>
-          <button data-go="addresses">Addresses</button>
+      const statusCls = s => s === 'delivered' || s === 'confirmed' ? '' : (s === 'cancelled' ? 'bad' : 'warn');
+      const fmtDate = dt => new Date(dt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      const ordTbl = list => list.length ? `<table class="acc-tbl"><thead><tr><th>Order</th><th class="hm">Date</th><th class="hm">Items</th><th>Total</th><th>Status</th></tr></thead><tbody>${list.map(o => `<tr><td class="id"><a href="#/order/${o._id}">#${o._id.slice(-6).toUpperCase()}</a></td><td class="hm">${fmtDate(o.createdAt)}</td><td class="hm">${(o.items || []).reduce((n, i) => n + (i.qty || 1), 0)}</td><td class="tot">${inr(o.total)}</td><td><span class="acc-status ${statusCls(o.status)}">${esc(o.status)}</span></td></tr>`).join('')}</tbody></table>` : '<div class="acc-empty">No orders placed yet. <a href="#/shop" style="color:var(--ink);text-decoration:underline">Browse cars &rarr;</a></div>';
+      app.innerHTML = `<div class="acc-page"><div class="acc-inner">
+        <nav class="acc-tabs" aria-label="Account">
+          <button type="button" data-go="overview">Overview</button>
+          <button type="button" data-go="orders">Orders</button>
+          <button type="button" data-go="wishlist">Wishlist</button>
+          <button type="button" data-go="cart">Cart</button>
+          <button type="button" data-go="addresses">Addresses &amp; contact</button>
           ${user.role === 'admin' ? '<a href="#/admin">Admin</a>' : ''}
-          <button class="acc-out" data-out>Sign out</button>
         </nav>
-        <div class="acc-wrap">
-          <nav class="acc-side" aria-label="Account">
-            <button data-go="overview">Overview</button>
-            <button data-go="orders">Orders</button>
-            <button data-go="wishlist">Wishlist <span class="acc-badge" data-ac="wish">0</span></button>
-            <button data-go="cart">Cart <span class="acc-badge" data-ac="cart">0</span></button>
-            <button data-go="addresses">Addresses &amp; contact</button>
-            ${user.role === 'admin' ? '<a href="#/admin">Admin dashboard</a>' : ''}
-            <hr>
-            <button class="acc-out" data-out>Sign out</button>
-          </nav>
-          <div>
-            <section class="acc-sec" id="acc-overview">
-              <div class="acc-head" style="justify-content:center;flex-wrap:wrap;gap:16px 22px;margin-bottom:24px"><div class="acc-av" style="background:${avBg};color:${avFg};border-color:${avBd}">${esc(initials)}</div><div style="text-align:left"><h1>Hi, ${esc(parts[0])}</h1><p class="acc-sub" style="margin:0">${joined ? 'Member since ' + joined + ' · ' : ''}${esc(user.email)}</p></div><a class="acc-btn ghost sm" href="#/shop">Browse shop &rarr;</a></div>
-              <div class="acc-grid acc-g3" style="margin-bottom:14px">
-                <div class="acc-card acc-stat"><b>${orders.length}</b><span>Orders placed</span></div>
-                <div class="acc-card acc-stat"><b data-ac="wish">0</b><span>In wishlist</span></div>
-                <div class="acc-card acc-stat"><b data-ac="cart">0</b><span>In cart</span></div>
-              </div>
-              <div class="acc-grid acc-g2" style="align-items:start">
-                <div class="acc-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Recent orders</h2>${orders.length ? '<button class="acc-btn ghost sm" type="button" data-go="orders">View all</button>' : ''}</div>${orders.length ? orders.slice(0, 3).map(o => `<div class="acc-row"><div><a href="#/order/${o._id}" style="font-weight:700;text-decoration:none">#${o._id.slice(-6).toUpperCase()}</a><div style="font-size:13px;color:var(--mut)">${new Date(o.createdAt).toLocaleDateString('en-IN')} · ${inr(o.total)} · ${(o.items || []).length} item(s)</div></div><span class="acc-tag ${statusCls(o.status)}">${esc(o.status)}</span></div>`).join('') : '<p class="acc-empty" style="padding:14px">No orders placed yet. <a href="#/shop" style="color:var(--ink)">Browse cars &rarr;</a></p>'}</div>
-                <div class="acc-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Delivery address</h2><button class="acc-btn ghost sm" type="button" data-go="addresses">${a.line1 ? 'Edit' : 'Add'}</button></div>${a.line1 ? `<p style="margin:0;color:var(--mut);line-height:1.6"><b style="color:var(--ink)">${esc(a.name || user.name)}</b><br>${esc(a.line1)}<br>${esc([a.city, a.state, a.pincode].filter(Boolean).join(', '))}${a.phone ? '<br>' + esc(a.phone) : ''}</p>` : '<p class="acc-empty" style="padding:14px">No saved delivery address yet.</p>'}</div>
-              </div>
-            </section>
-            <section class="acc-sec" id="acc-orders">
-              <h1>Orders</h1><p class="acc-sub">Track and revisit your past purchases.</p>
-              <div class="acc-card">${orders.length ? orders.map(o => `<div class="acc-row"><div><a href="#/order/${o._id}" style="font-weight:700;text-decoration:none">#${o._id.slice(-6).toUpperCase()}</a><div style="font-size:13px;color:var(--mut)">Placed ${new Date(o.createdAt).toLocaleDateString('en-IN')} · ${inr(o.total)}</div></div><span class="acc-tag ${statusCls(o.status)}">${esc(o.status)}</span></div>`).join('') : '<div class="acc-empty">No orders yet.</div>'}</div>
-            </section>
-            <section class="acc-sec" id="acc-wishlist">
-              <h1>Wishlist</h1><p class="acc-sub">Cars you are saving for later.</p>
-              <div class="acc-grid acc-g3" id="acc-wlist"></div>
-            </section>
-            <section class="acc-sec" id="acc-cart">
-              <h1>Your cart</h1><p class="acc-sub">Review items before checkout.</p>
-              <div class="acc-grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start" id="acc-cartgrid">
-                <div class="acc-card" id="acc-clist"></div>
-                <div class="acc-card"><h2>Summary</h2>
-                  <div class="acc-sum"><span>Subtotal</span><span id="acc-sub">₹0</span></div>
-                  <div class="acc-sum" id="acc-disc-row" style="display:none"><span>Discount</span><span id="acc-disc">₹0</span></div>
-                  <div class="acc-sum"><span>Shipping</span><span id="acc-ship">₹0</span></div>
-                  <div class="acc-sum t"><span>Total</span><span id="acc-tot">₹0</span></div>
-                  <a class="acc-btn red" style="width:100%;margin-top:14px" id="acc-co" href="#/checkout">Secure checkout</a>
-                  <p style="font-size:12px;color:var(--mut);margin:10px 0 0">Payments are processed and verified securely through Cashfree.</p>
-                </div>
-              </div>
-            </section>
-            <section class="acc-sec" id="acc-addresses">
-              <h1>Addresses &amp; contact</h1><p class="acc-sub">Where we deliver and how we reach you.</p>
-              <div class="acc-grid acc-g2" style="margin-bottom:14px">
-                <div class="acc-card"><h2>Contact</h2>
-                  <div class="acc-row"><span style="color:var(--mut)">Name</span><span>${esc(user.name)}</span></div>
-                  <div class="acc-row"><span style="color:var(--mut)">Email</span><span>${esc(user.email)} <span class="acc-tag ok">Verified</span></span></div>
-                  <div class="acc-row"><span style="color:var(--mut)">Phone</span><span>${a.phone ? esc(a.phone) : '<span style="color:var(--mut)">Not added</span>'}</span></div>
-                </div>
-                <form class="acc-card" id="acc-af"><h2>Edit profile &amp; address</h2>
-                  <label class="f">Full name<input class="t" name="name" value="${esc(user.name)}" required autocomplete="name"></label>
-                  <label class="f">Phone (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" placeholder="98XXXXXXXX"></label>
-                  <label class="f">Street address<input class="t" name="line1" value="${esc(a.line1 || '')}" placeholder="Flat, street, area" autocomplete="street-address"></label>
-                  <div class="acc-grid acc-g2" style="gap:10px"><label class="f">City<input class="t" name="city" value="${esc(a.city || '')}" placeholder="City"></label><label class="f">State<input class="t" name="state" value="${esc(a.state || '')}" placeholder="State"></label></div>
-                  <label class="f">PIN code<input class="t" name="pincode" inputmode="numeric" maxlength="6" value="${esc(a.pincode || '')}" placeholder="6-digit PIN"></label>
-                  <button class="acc-btn" style="width:100%">Save address</button>
-                </form>
-              </div>
-              ${a.line1 ? `<div class="acc-card"><h2>Saved address</h2><div class="acc-row"><div><b>${esc(a.name || user.name)}</b> <span class="acc-tag">Default</span><div style="color:var(--mut);font-size:14px">${esc([a.line1, a.city, a.state, a.pincode].filter(Boolean).join(', '))}${a.phone ? ' · ' + esc(a.phone) : ''}</div></div></div></div>` : ''}
-            </section>
+        <section class="acc-sec" id="acc-overview">
+          <div class="acc-stats" aria-label="Account summary">
+            <button type="button" class="acc-stat" data-go="orders"><b>${orders.length}</b><span>Orders placed</span></button>
+            <button type="button" class="acc-stat" data-go="wishlist"><b data-ac="wish">0</b><span>In wishlist</span></button>
+            <button type="button" class="acc-stat" data-go="cart"><b data-ac="cart">0</b><span>In cart</span></button>
           </div>
-        </div>
-        <nav class="acc-mnav" aria-label="Account mobile">
-          <button data-go="overview">Overview</button><button data-go="orders">Orders</button><button data-go="wishlist">Wishlist</button><button data-go="cart">Cart</button>
-        </nav>
-        <div class="acc-toast" id="acc-toast" role="status"></div>
-      </div>`;
+          <div class="acc-block">
+            <div class="acc-bhead"><h2>Recent orders</h2>${orders.length ? '<button type="button" class="acc-link" data-go="orders">View all</button>' : ''}</div>
+            ${ordTbl(orders.slice(0, 3))}
+          </div>
+          <div class="acc-block">
+            <div class="acc-bhead"><h2>Delivery address</h2></div>
+            <div class="acc-addr">
+              ${a.line1 ? `<p><strong>${esc(a.name || user.name)}</strong>${esc([a.line1, a.city, a.state, a.pincode].filter(Boolean).join(', '))}${a.phone ? ' · ' + esc(a.phone) : ''}</p><button type="button" class="acc-pillbtn" data-go="addresses">Edit address</button>` : '<p><strong>No address saved yet</strong>Add one for faster checkout.</p><button type="button" class="acc-pillbtn" data-go="addresses">Add address</button>'}
+            </div>
+          </div>
+          <div class="acc-outwrap"><button type="button" class="acc-outlink" data-out>Sign out</button></div>
+        </section>
+        <section class="acc-sec" id="acc-orders">
+          <h1>Orders</h1><p class="acc-sub">Track and revisit your past purchases.</p>
+          ${ordTbl(orders)}
+        </section>
+        <section class="acc-sec" id="acc-wishlist">
+          <h1>Wishlist</h1><p class="acc-sub">Cars you are saving for later.</p>
+          <div class="acc-grid acc-g3" id="acc-wlist"></div>
+        </section>
+        <section class="acc-sec" id="acc-cart">
+          <h1>Your cart</h1><p class="acc-sub">Review items before checkout.</p>
+          <div class="acc-grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start" id="acc-cartgrid">
+            <div class="acc-card" id="acc-clist"></div>
+            <div class="acc-card"><h2>Summary</h2>
+              <div class="acc-sum"><span>Subtotal</span><span id="acc-sub">₹0</span></div>
+              <div class="acc-sum" id="acc-disc-row" style="display:none"><span>Discount</span><span id="acc-disc">₹0</span></div>
+              <div class="acc-sum"><span>Shipping</span><span id="acc-ship">₹0</span></div>
+              <div class="acc-sum t"><span>Total</span><span id="acc-tot">₹0</span></div>
+              <a class="acc-btn red" style="width:100%;margin-top:14px" id="acc-co" href="#/checkout">Secure checkout</a>
+              <p style="font-size:12px;color:var(--mut);margin:10px 0 0">Payments are processed and verified securely through Cashfree.</p>
+            </div>
+          </div>
+        </section>
+        <section class="acc-sec" id="acc-addresses">
+          <h1>Addresses &amp; contact</h1><p class="acc-sub">Where we deliver and how we reach you.</p>
+          <div class="acc-grid acc-g2" style="margin-bottom:14px">
+            <div class="acc-card"><h2>Contact</h2>
+              <div class="acc-row"><span style="color:var(--mut)">Name</span><span>${esc(user.name)}</span></div>
+              <div class="acc-row"><span style="color:var(--mut)">Email</span><span>${esc(user.email)} <span class="acc-tag ok">Verified</span></span></div>
+              <div class="acc-row"><span style="color:var(--mut)">Phone</span><span>${a.phone ? esc(a.phone) : '<span style="color:var(--mut)">Not added</span>'}</span></div>
+            </div>
+            <form class="acc-card" id="acc-af" style="max-width:none"><h2>Edit profile &amp; address</h2>
+              <label class="f">Full name<input class="t" name="name" value="${esc(user.name)}" required autocomplete="name"></label>
+              <label class="f">Phone (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" placeholder="98XXXXXXXX"></label>
+              <label class="f">Street address<input class="t" name="line1" value="${esc(a.line1 || '')}" placeholder="Flat, street, area" autocomplete="street-address"></label>
+              <div class="acc-grid acc-g2" style="gap:10px"><label class="f">City<input class="t" name="city" value="${esc(a.city || '')}" placeholder="City"></label><label class="f">State<input class="t" name="state" value="${esc(a.state || '')}" placeholder="State"></label></div>
+              <label class="f">PIN code<input class="t" name="pincode" inputmode="numeric" maxlength="6" value="${esc(a.pincode || '')}" placeholder="6-digit PIN"></label>
+              <button class="acc-btn" style="width:100%">Save address</button>
+            </form>
+          </div>
+          ${a.line1 ? `<div class="acc-card"><h2>Saved address</h2><div class="acc-row"><div><b>${esc(a.name || user.name)}</b> <span class="acc-tag">Default</span><div style="color:var(--mut);font-size:14px">${esc([a.line1, a.city, a.state, a.pincode].filter(Boolean).join(', '))}${a.phone ? ' · ' + esc(a.phone) : ''}</div></div></div></div>` : ''}
+        </section>
+      </div><div class="acc-toast" id="acc-toast" role="status"></div></div>`;
       const page = app.querySelector('.acc-page');
       let wList = wishItems.slice();
       const toast = m => { const t = document.getElementById('acc-toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); };
@@ -946,24 +997,81 @@ function client() {
         try { await api('/orders/verify', 'POST', { orderId: id }); cart = []; save(); } catch {}
       }
       const o = await api('/orders/' + id);
+      const pids = [...new Set((o.items || []).map(i => i.product).filter(Boolean))];
+      const prods = pids.length ? await api('/products?ids=' + pids.join(',')).catch(() => []) : [];
+      const imgById = Object.fromEntries(prods.map(p => [String(p._id), p.image]));
       const st = ['confirmed', 'packed', 'shipped', 'delivered'];
       const curIdx = st.indexOf(o.status);
-      const stepHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0">${st.map((s, i) => `<span class="acc-tag ${o.status === 'cancelled' ? '' : (i <= curIdx ? 'ok' : '')}" style="text-transform:capitalize;${i === curIdx && o.status !== 'cancelled' ? 'font-weight:700' : ''}">${s}</span>`).join('')}${o.status === 'cancelled' ? '<span class="acc-tag" style="background:#fde8e8;color:var(--red);font-weight:700">Cancelled</span>' : ''}</div>`;
-      app.innerHTML = `<div class="acc-page"><div style="max-width:min(1320px,94vw);margin:0 auto;padding:32px 24px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px"><div><h1>Order #${id.slice(-6).toUpperCase()}</h1><p class="acc-sub" style="margin:0">${o.paid ? 'Payment received. Thank you!' : 'Awaiting payment'}</p>${stepHtml}</div><a class="acc-btn ghost sm" href="#/account" onclick="A.accSec='orders'">&larr; All orders</a></div><div class="acc-grid" id="acc-cartgrid" style="grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:18px"><div style="display:grid;gap:14px"><div class="acc-card"><h2>Items</h2>${o.items.map(i => `<div class="acc-row"><span style="font-weight:600">${esc(i.name)}</span><span style="color:var(--mut)">${i.qty} &times; ${inr(i.price)}</span></div>`).join('')}<div style="margin-top:12px">${o.subtotal != null ? `<div class="acc-sum"><span>Subtotal</span><span>${inr(o.subtotal)}</span></div>` : ''}${o.discount ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(o.discount)}</span></div>` : ''}${o.shipping != null ? `<div class="acc-sum"><span>Shipping</span><span>${o.shipping ? inr(o.shipping) : 'Free'}</span></div>` : ''}<div class="acc-sum t"><span>Total</span><span>${inr(o.total)}</span></div></div></div>${o.trackingId ? `<div class="acc-card"><h2>Shipment tracking</h2><div class="acc-row"><span><b>${esc(o.courier || 'Partner')}</b> &middot; ${esc(o.trackingId)}</span>${o.trackingUrl ? `<a class="acc-btn sm" href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Track package &rarr;</a>` : ''}</div></div>` : ''}</div><div style="display:grid;gap:14px"><div class="acc-card"><h2>Delivery address</h2><p style="margin:0;color:var(--mut);line-height:1.6"><b style="color:var(--ink)">${esc(o.address.name)}</b><br>${esc(o.address.line1)}<br>${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.pincode)}${o.address.phone ? '<br>' + esc(o.address.phone) : ''}</p></div>${o.paid && o.status !== 'cancelled' ? `<div class="acc-card"><details><summary style="cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>Need help or return?</span><span class="acc-btn ghost sm">Open</span></summary><form id="retf" style="max-width:none;margin-top:14px"><label class="f">Reason (damaged / wrong item / other)<input class="t" name="reason" type="text" required></label><label class="f">Details<input class="t" name="details" type="text"></label><button class="acc-btn" type="submit" style="width:100%">Submit return request</button><div id="err" style="font-size:13px;margin-top:10px;color:var(--red)"></div></form></details></div>` : ''}</div></div></div></div>`;
+      const placedDate = new Date(o.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      const carSvg = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l1.6-4.6A2 2 0 0 1 6.5 9h11a2 2 0 0 1 1.9 1.4L21 15v3H3z"/><circle cx="7.5" cy="18" r="1.8" fill="#fff"/><circle cx="16.5" cy="18" r="1.8" fill="#fff"/></svg>';
+      const trackHtml = o.status === 'cancelled'
+        ? '<p style="margin:0 0 28px"><span class="acc-tag" style="background:#fde8e8;color:var(--red);font-weight:600">Order cancelled</span></p>'
+        : `<div class="ord-track">${st.map((s, i) => `<div class="ord-step ${i <= curIdx ? 'done' : ''}">${s}</div>`).join('')}</div>`;
+      app.innerHTML = `<div class="acc-page"><div class="ord-page">
+        <a href="#/account" onclick="A.accSec='orders'" class="ord-back">&larr; All orders</a>
+        <div class="ord-title">
+          <div><h1>Order #${id.slice(-6).toUpperCase()}</h1><p>${o.paid ? 'Payment received. Thank you!' : 'Awaiting payment'}</p></div>
+          <div class="ord-placed">Placed on<b>${placedDate}</b></div>
+        </div>
+        ${trackHtml}
+        <div class="ord-grid">
+          <div>
+            <section class="ord-sec" aria-labelledby="ord-it">
+              <h2 id="ord-it">Items</h2>
+              ${o.items.map(i => {
+                const img = imgById[String(i.product)] || '';
+                return `<div class="ord-item"><div class="ord-thumb" aria-hidden="true">${img ? `<img src="${esc(img)}" alt="${esc(i.name)}">` : carSvg}</div><div><div class="nm">${esc(i.name)}</div><div class="q">${i.qty} &times; ${inr(i.price)}</div></div><div class="p">${inr(i.price * i.qty)}</div></div>`;
+              }).join('')}
+            </section>
+            ${o.trackingId ? `<section class="ord-sec"><h2>Shipment tracking</h2><div class="acc-row"><span><b>${esc(o.courier || 'Partner')}</b> &middot; ${esc(o.trackingId)}</span>${o.trackingUrl ? `<a class="acc-btn sm" href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Track package &rarr;</a>` : ''}</div></section>` : ''}
+            ${o.paid && o.status !== 'cancelled' ? `<details class="ord-help">
+              <summary>Problem with this order? <u>Request a return</u></summary>
+              <p class="ord-note">Requests are reviewed by our team against the <a href="#/info/shipping">return policy</a>. If the item arrived damaged, describe the damage clearly so we can approve it faster.</p>
+              <form id="retf" style="max-width:none">
+                <div class="ord-fld"><label for="rs">Reason</label><select id="rs" name="reason"><option value="Damaged">Damaged</option><option value="Wrong item">Wrong item</option><option value="Other">Other</option></select></div>
+                <div class="ord-fld"><label for="dt">Tell us what happened (at least 20 characters)</label><textarea id="dt" name="details" required minlength="20"></textarea></div>
+                <label class="ord-chk" for="pc"><input type="checkbox" id="pc"><span>I have read the <a href="#/info/shipping">return policy</a> and the details above are correct.</span></label>
+                <button class="acc-btn" id="sb" type="submit" disabled>Submit request</button>
+                <div id="err" style="font-size:13px;margin-top:12px;color:var(--red)"></div>
+              </form>
+            </details>` : ''}
+          </div>
+          <aside class="ord-aside">
+            <section class="acc-card" aria-labelledby="ord-sm">
+              <h2 id="ord-sm">Summary</h2>
+              ${o.subtotal != null ? `<div class="acc-sum"><span>Subtotal</span><span>${inr(o.subtotal)}</span></div>` : ''}
+              ${o.discount ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(o.discount)}</span></div>` : ''}
+              ${o.shipping != null ? `<div class="acc-sum"><span>Shipping</span><span>${o.shipping ? inr(o.shipping) : 'Free'}</span></div>` : ''}
+              <div class="acc-sum t"><span>Total</span><span>${inr(o.total)}</span></div>
+            </section>
+            <section class="acc-card" aria-labelledby="ord-da">
+              <h2 id="ord-da">Delivery address</h2>
+              <div class="ord-addr"><b>${esc(o.address.name)}</b>${esc(o.address.line1)}<br>${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.pincode)}${o.address.phone ? '<br>' + esc(o.address.phone) : ''}</div>
+            </section>
+          </aside>
+        </div>
+      </div></div>`;
       const rf = document.getElementById('retf');
-      if (rf) rf.onsubmit = async e => {
-        e.preventDefault();
-        const err = document.getElementById('err');
-        try {
-          await api('/returns', 'POST', { orderId: id, ...Object.fromEntries(new FormData(e.target)) });
-          err.style.color = 'var(--ok)';
-          err.textContent = 'Return request submitted.';
-          rf.reset();
-        } catch (x) {
-          err.style.color = 'var(--red)';
-          err.textContent = x.message;
-        }
-      };
+      if (rf) {
+        const dt = document.getElementById('dt'), pc = document.getElementById('pc'), sb = document.getElementById('sb');
+        const upd = () => { sb.disabled = !(pc.checked && dt.value.trim().length >= 20); };
+        dt.addEventListener('input', upd);
+        pc.addEventListener('change', upd);
+        rf.onsubmit = async e => {
+          e.preventDefault();
+          const err = document.getElementById('err');
+          try {
+            await api('/returns', 'POST', { orderId: id, ...Object.fromEntries(new FormData(e.target)) });
+            err.style.color = 'var(--ok)';
+            err.textContent = 'Return request submitted.';
+            rf.reset();
+            upd();
+          } catch (x) {
+            err.style.color = 'var(--red)';
+            err.textContent = x.message;
+          }
+        };
+      }
     },
     wish: async () => { A.accSec = 'wishlist'; return user ? views.account() : (location.hash = '#/login'); },
     admin: async () => {
@@ -1583,7 +1691,7 @@ function client() {
     try { app.innerHTML = `<div class="sk sk-line lg"></div><div class="sk sk-line md"></div><div class="sk sk-line sm" style="margin-bottom:28px"></div><div class="grid">${[0, 1, 2, 3].map(() => '<div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line md"></div><div class="sk sk-line sm"></div></div>').join('')}</div>`; const a = arg && decodeURIComponent(arg); if (v === 'shop') await views.shop(a, q); else if (v === 'rare') await views.shop('Limited Editions'); else if (v === 'info') await views.info(a); else await (views[v === '' ? 'home' : v] || views.home)(a); } catch (e) { app.innerHTML = '<h1>Oops</h1><p class="err">' + esc(e.message) + '</p>'; }
     window.scrollTo(0, 0);
   }
-  async function boot() { if (localStorage.tok) try { user = await api('/me'); } catch { delete localStorage.tok; user = null; } document.getElementById('who').innerHTML = user ? (user.role === 'admin' ? '<a href="#/admin">Admin</a>' : '') + '<a href="#/account" class="nav-ico" aria-label="Account" title="Account"><img src="/img/icon-user.png" alt="Account"></a>' : '<a href="#/login" class="nav-ico" aria-label="Log in" title="Log in"><img src="/img/icon-user.png" alt="Log in"></a>'; save(); route(); }
+  async function boot() { if (localStorage.tok) try { user = await api('/me'); } catch { delete localStorage.tok; user = null; } const cartNav = '<a href="#/cart" class="nav-ico" aria-label="Cart" title="Cart"><img src="/img/icon-cart.png" alt="Cart"><span class="nav-cc" id="cc">0</span></a>'; const userPop = user ? `<div class="nav-user"><a href="#/account" class="nav-ico" aria-label="Account"><img src="/img/icon-user.png" alt="Account"></a><div class="nav-pop"><b>${esc(user.name || 'Account')}</b><span>${esc(user.email)}</span>${user.address && user.address.phone ? `<span>${esc(user.address.phone)}</span>` : ''}</div></div>` : '<a href="#/login" class="nav-ico" aria-label="Log in" title="Log in"><img src="/img/icon-user.png" alt="Log in"></a>'; document.getElementById('who').innerHTML = (user && user.role === 'admin' ? '<a href="#/admin">Admin</a>' : '') + userPop + cartNav; save(); route(); }
   window.onhashchange = route; boot();
 }
 app.get('/', (q, s) => s.type('html').send(PAGE.replace('__G_CID__', JSON.stringify(E.GOOGLE_CLIENT_ID || ''))));
