@@ -302,7 +302,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .adm-track{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:none}.adm-track input{width:130px;flex:1 1 110px}
 .adm-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#1a1a1a;color:#ccc}.adm-pill.low{background:rgba(225,6,0,.18);color:#ff6b6b}
 .adm-cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-width:none;align-items:end}
-@media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}header nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}.space{height:min(76vh,560px);min-height:420px}.float{width:100%;height:100%}.title{left:4vw;bottom:76px;font-size:clamp(30px,9vw,48px)}.hero-cta{left:4vw;right:4vw;bottom:20px}}
+@media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}header nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}}
 @media(max-width:520px){footer{padding:24px 3vw;gap:8px 14px;font-size:12.5px;flex-wrap:nowrap;overflow-x:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-card{padding:10px}.btn{padding:10px 18px;font-size:14px}}
 @media(max-width:360px){.grid,.pg-grid{grid-template-columns:1fr}}
 .sk{background:linear-gradient(90deg,#1a1a1d 25%,#26262b 50%,#1a1a1d 75%);background-size:200% 100%;animation:sk 1.4s ease-in-out infinite;border-radius:6px}
@@ -313,7 +313,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .sk-img{aspect-ratio:4/3;border-radius:8px;margin-bottom:12px}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}
 @media(max-width:460px){.hm-feat-grid{grid-template-columns:1fr}}
-.space{position:relative;width:100%;height:calc(100vh - 61px);min-height:520px;overflow:hidden;background:#fff;color:#111;font-family:Archivo,sans-serif}
+.space{position:relative;width:100%;height:calc(100vh - 61px);min-height:540px;overflow:hidden;background:#e8e2db;color:#0d0d0d;font-family:Jost,system-ui,sans-serif}
 .bokeh-wrap{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:-6vh;padding:6vh 5vw 8vh;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#ffd6d6 0%,#fff 72%);color:#111}
 .ps-news+.bokeh-wrap{margin-top:0}
 .ps-news{--red:#e10600;--ink:#050304;--paper:#fff;color:#fff;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6vh;margin-bottom:0}
@@ -417,9 +417,34 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .pg-add:hover:not(:disabled){background:#e10600;color:#fff}.pg-add:disabled{opacity:.35;cursor:not-allowed}
 .space .btn{background:#111;color:#fff;border-color:#111}.space .btn:hover{background:#fff;color:#111}.space .btn.o{background:#fff;color:#111;border-color:#111}.space .btn.o:hover{background:#111;color:#fff}
 #bg-collage{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
-.stage{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;animation:sc .85s .55s cubic-bezier(.2,.8,.2,1) both}
-.float{position:relative;width:min(960px,94vw);height:min(600px,66vh)}
+.stage{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:flex-end;padding-right:1.5vw;animation:sc .85s .55s cubic-bezier(.2,.8,.2,1) both}
+.float{position:relative;width:min(820px,56vw);height:min(620px,78vh)}
 .float canvas{width:100%;height:100%;border:0;outline:none;background:transparent;position:relative;z-index:2;display:block}
+.hero-ui{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(28px,4.5vh,52px) 4.2vw;pointer-events:none}
+.hero-copy{margin:auto 0;padding-left:.7vw;max-width:600px;pointer-events:auto}
+.hero-eyebrow{display:flex;align-items:center;gap:24px;font-size:clamp(12px,1vw,17px);font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:#0d0d0d}
+.hero-eyebrow i{width:clamp(80px,11.5vw,194px);height:1px;background:rgba(13,13,13,.75)}
+.hero-copy h1{margin:clamp(6px,1.3vh,16px) 0 0;font:italic 200 clamp(56px,6.9vw,120px)/1 "Exo 2",sans-serif;letter-spacing:-.025em;color:#0d0d0d}
+.hero-copy h1 b{font-weight:900;letter-spacing:-.03em}
+.hero-tag{margin:clamp(6px,1.4vh,16px) 0 0;font-size:clamp(22px,2.45vw,42px);font-weight:300;color:#3b3734;letter-spacing:-.01em}
+.hero-btn{display:inline-flex;align-items:center;gap:20px;margin-top:clamp(22px,4vh,44px);padding:0 clamp(24px,2.3vw,42px);height:clamp(50px,6.4vh,62px);border-radius:99px;background:#0d0d0d;color:#fff;font-size:clamp(12px,.95vw,15px);font-weight:500;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;transition:background .2s,transform .2s}
+.hero-btn:hover{background:#2b2b2b;transform:translateY(-2px)}
+.hero-btn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.hero-btn:hover svg{transform:translateX(4px)}
+.hero-scroll{display:flex;align-items:center;gap:18px;color:#f4f1ed;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase}
+.hero-scroll svg{width:26px;height:44px;fill:none;stroke:#f4f1ed;stroke-width:1.4;stroke-linecap:round}
+.hero-scroll i{width:1px;height:42px;background:rgba(244,241,237,.5)}
+@media(max-width:900px){
+.space{height:min(88vh,680px);min-height:540px}
+.stage{justify-content:center;align-items:flex-end;padding-right:0}
+.float{width:100%;height:56%}
+.hero-ui{padding:24px 22px}
+.hero-copy{margin:0;padding-left:0}
+.hero-copy h1{font-size:clamp(46px,13vw,68px)}
+.hero-tag{font-size:clamp(18px,5vw,26px)}
+.hero-btn{margin-top:18px;height:48px;padding:0 24px}
+.hero-scroll{display:none}
+}
 .title{position:absolute;left:5vw;bottom:48px;z-index:5;font-weight:800;font-size:clamp(40px,6vw,84px);line-height:.95;letter-spacing:-.03em;pointer-events:none}
 .title span{display:inline-block;animation:li 1s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(1.5s + var(--i)*70ms)}
 .title .red{color:#E10600}
@@ -440,9 +465,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 @media (prefers-reduced-motion:reduce){.space *{animation:none!important}.c,.loader{display:none}}
 .wait .c,.wait .stage,.wait .title span{animation-play-state:paused!important}
 .wait .float{opacity:0}`;
-const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
+const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Exo+2:ital,wght@1,200;1,800;1,900&family=Instrument+Sans:wght@400;500;600&family=Jost:wght@300;400;500&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
 <header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop" class="nav-ico" aria-label="Shop" title="Shop"><img src="/img/icon-shop.png" alt="Shop"></a><span id="who"></span></nav></header>
-<section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div></section>
+<section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div><div class="hero-ui"><div class="hero-copy"><div class="hero-eyebrow">Premium toy cars<i></i></div><h1><b>PIT</b>STOP</h1><p class="hero-tag">Collect. Display. Feel the Rush.</p><a class="hero-btn" href="#/shop">Explore collection <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div><div class="hero-scroll"><svg viewBox="0 0 26 44"><rect x="1.5" y="1.5" width="23" height="41" rx="11.5"/><path d="M13 9v8"/></svg><i></i>Scroll down</div></div></section>
 <main id="app"></main><footer>${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p === 'faq' ? 'FAQ' : p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -1500,7 +1525,30 @@ function client() {
         if (!w || !h) return;
         bg.width = w * dpr; bg.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.scale(w / 1672, h / 941);
+        const l = ctx.createLinearGradient(0, 0, 1672, 941);
+        l.addColorStop(0, '#d6cfc7'); l.addColorStop(0.45, '#eee9e3'); l.addColorStop(1, '#e6e0d9');
+        ctx.fillStyle = l; ctx.fillRect(0, 0, 1672, 941);
+        const f = ctx.createLinearGradient(0, 0, 0, 941);
+        f.addColorStop(0.55, 'rgba(255,255,255,0)'); f.addColorStop(1, 'rgba(245,240,235,0.55)');
+        ctx.fillStyle = f; ctx.fillRect(0, 0, 1672, 941);
+        const s = ctx.createLinearGradient(900, 0, 300, 941);
+        s.addColorStop(0, 'rgba(255,255,255,0.5)'); s.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(840, 0); ctx.lineTo(1500, 0); ctx.lineTo(700, 941); ctx.lineTo(0, 941); ctx.closePath(); ctx.fill();
+        for (let i = 0; i < 3; i++) {
+          const o = i * 190, v = ctx.createLinearGradient(0, 235, 0, 560);
+          v.addColorStop(0, 'rgba(70,64,58,0.55)'); v.addColorStop(1, 'rgba(70,64,58,0)');
+          ctx.fillStyle = v; ctx.beginPath(); ctx.moveTo(1290 + o, 235); ctx.lineTo(1420 + o, 235); ctx.lineTo(1090 + o, 600); ctx.lineTo(960 + o, 600); ctx.closePath(); ctx.fill();
+        }
+        const blob = (x, y, rx, ry, a) => {
+          ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+          const d = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+          d.addColorStop(0, 'rgba(18,16,15,' + a + ')'); d.addColorStop(1, 'rgba(18,16,15,0)');
+          ctx.fillStyle = d; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore();
+        };
+        blob(120, 900, 560, 300, 0.95); blob(560, 985, 520, 170, 0.7); blob(20, 690, 300, 60, 0.55);
+        ctx.restore();
         bgDone = true;
       };
       window.addEventListener('resize', drawBg); drawBg();
