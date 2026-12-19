@@ -431,19 +431,15 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .hero-btn:hover{background:#2b2b2b;transform:translateY(-2px)}
 .hero-btn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .hero-btn:hover svg{transform:translateX(4px)}
-.hero-scroll{display:flex;align-items:center;gap:18px;color:#f4f1ed;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase}
-.hero-scroll svg{width:26px;height:44px;fill:none;stroke:#f4f1ed;stroke-width:1.4;stroke-linecap:round}
-.hero-scroll i{width:1px;height:42px;background:rgba(244,241,237,.5)}
 @media(max-width:900px){
 .space{height:min(88vh,680px);min-height:540px}
 .stage{justify-content:center;align-items:flex-end;padding-right:0}
-.float{width:100%;height:56%}
+.float{width:100%;height:66%}
 .hero-ui{padding:24px 22px}
 .hero-copy{margin:0;padding-left:0}
-.hero-copy h1{font-size:clamp(46px,13vw,68px)}
-.hero-tag{font-size:clamp(18px,5vw,26px)}
-.hero-btn{margin-top:18px;height:48px;padding:0 24px}
-.hero-scroll{display:none}
+.hero-copy h1{font-size:clamp(44px,12vw,64px)}
+.hero-tag{font-size:clamp(17px,4.6vw,24px)}
+.hero-btn{margin-top:16px;height:46px;padding:0 22px}
 }
 .title{position:absolute;left:5vw;bottom:48px;z-index:5;font-weight:800;font-size:clamp(40px,6vw,84px);line-height:.95;letter-spacing:-.03em;pointer-events:none}
 .title span{display:inline-block;animation:li 1s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(1.5s + var(--i)*70ms)}
@@ -467,7 +463,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .wait .float{opacity:0}`;
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Exo+2:ital,wght@1,200;1,800;1,900&family=Instrument+Sans:wght@400;500;600&family=Jost:wght@300;400;500&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
 <header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop" class="nav-ico" aria-label="Shop" title="Shop"><img src="/img/icon-shop.png" alt="Shop"></a><span id="who"></span></nav></header>
-<section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div><div class="hero-ui"><div class="hero-copy"><div class="hero-eyebrow">Premium toy cars<i></i></div><h1><b>PIT</b>STOP</h1><p class="hero-tag">Collect. Display. Feel the Rush.</p><a class="hero-btn" href="#/shop">Explore collection <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div><div class="hero-scroll"><svg viewBox="0 0 26 44"><rect x="1.5" y="1.5" width="23" height="41" rx="11.5"/><path d="M13 9v8"/></svg><i></i>Scroll down</div></div></section>
+<section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div><div class="hero-ui"><div class="hero-copy"><div class="hero-eyebrow">Premium toy cars<i></i></div><h1><b>PIT</b>STOP</h1><p class="hero-tag">Collect. Display. Feel the Rush.</p><a class="hero-btn" href="#/shop">Explore collection <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></div></section>
 <main id="app"></main><footer>${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p === 'faq' ? 'FAQ' : p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -1602,12 +1598,12 @@ function client() {
       const fitCar = () => {
         const box = el.parentElement; if (!box) return;
         const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
-        const aspect = w / h, mob = sp.clientWidth < 640;
-        camera.fov = mob ? 44 : 38;
-        lookX = mob ? -0.14 : 0;
-        baseCamX = mob ? -0.18 : -0.25;
-        baseCamY = mob ? 0.62 : 0.55;
-        const dist = aspect < 1 ? 4.05 / Math.max(aspect, 0.55) : 3.6;
+        const aspect = w / h, mob = sp.clientWidth < 900;
+        camera.fov = 38;
+        lookX = mob ? -0.08 : 0;
+        baseCamX = mob ? -0.15 : -0.25;
+        baseCamY = mob ? 0.58 : 0.55;
+        const dist = mob ? 3.55 / Math.max(Math.min(aspect, 1.15), 0.72) : (aspect < 1 ? 3.8 / Math.max(aspect, 0.7) : 3.6);
         camera.position.set(baseCamX, baseCamY, dist);
         camera.lookAt(lookX, -0.1, 0);
         renderer.setSize(w, h, false); camera.aspect = aspect; camera.updateProjectionMatrix();
