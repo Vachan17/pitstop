@@ -7,7 +7,7 @@ const E = process.env, { Schema } = mongoose, ref = n => ({ type: Schema.Types.O
 const User = mongoose.model('User', new Schema({ name: String, email: { type: String, unique: true, lowercase: true }, phone: String, password: String, role: { type: String, default: 'user' }, address: Object, wishlist: [ref('Product')], resetHash: String, resetExp: Date }, { timestamps: true }));
 const Product = mongoose.model('Product', new Schema({ name: String, brand: String, category: String, scale: String, sku: String, material: String, ageRating: String, price: Number, stock: Number, limited: Boolean, isActive: { type: Boolean, default: true }, color: String, image: String, images: [String], description: String }, { timestamps: true }));
 const Coupon = mongoose.model('Coupon', new Schema({ code: { type: String, unique: true, uppercase: true }, percent: Number, minOrder: { type: Number, default: 0 }, expiresAt: Date, maxUses: Number, usedCount: { type: Number, default: 0 }, active: { type: Boolean, default: true } }));
-const Order = mongoose.model('Order', new Schema({ user: ref('User'), items: [{ product: ref('Product'), name: String, price: Number, qty: Number }], address: Object, subtotal: Number, discount: Number, shipping: Number, total: Number, coupon: String, status: { type: String, default: 'pending' }, courier: String, trackingId: String, trackingUrl: String, deliveredAt: Date, cancellationReason: String, rzp: String, payment: String, paid: { type: Boolean, default: false } }, { timestamps: true }));
+const Order = mongoose.model('Order', new Schema({ user: ref('User'), items: [{ product: ref('Product'), name: String, price: Number, qty: Number }], address: Object, subtotal: Number, discount: Number, shipping: Number, total: Number, coupon: String, status: { type: String, default: 'pending' }, courier: String, trackingId: String, trackingUrl: String, deliveredAt: Date, cancellationReason: String, rzp: String, payment: String, paid: { type: Boolean, default: false }, srOrderId: Number, srShipmentId: Number, srAwb: String }, { timestamps: true }));
 const Review = mongoose.model('Review', new Schema({ product: ref('Product'), user: ref('User'), name: String, rating: Number, comment: String, verified: { type: Boolean, default: false } }, { timestamps: true }));
 const ReturnReq = mongoose.model('ReturnReq', new Schema({ order: ref('Order'), user: ref('User'), reason: String, details: String, status: { type: String, default: 'requested' } }, { timestamps: true }));
 const Inquiry = mongoose.model('Inquiry', new Schema({ name: String, email: String, message: String, status: { type: String, default: 'open' } }, { timestamps: true }));
@@ -44,6 +44,59 @@ const cfReq = async (path, method = 'GET', body) => {
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw bad(d.message || 'Cashfree request failed', r.status >= 400 && r.status < 500 ? 400 : 502);
+  return d;
+};
+let srTok = { token: '', exp: 0 };
+const srToken = async (force) => {
+  if (!E.SHIPROCKET_API_PASSWORD) throw bad('Shiprocket not configured', 503);
+  if (!force && srTok.token && Date.now() < srTok.exp) return srTok.token;
+  const r = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: E.SHIPROCKET_API_EMAIL || E.SHIPROCKET_EMAIL || 'pitstop.ship@gmail.com', password: E.SHIPROCKET_API_PASSWORD })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.token) throw bad(d.message || 'Shiprocket login failed', 502);
+  srTok = { token: d.token, exp: Date.now() + 8 * 86400000 };
+  return srTok.token;
+};
+const srReq = async (path, method = 'GET', body, retry = true) => {
+  const tok = await srToken();
+  const r = await fetch('https://apiv2.shiprocket.in/v1/external' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  if (r.status === 401 && retry) { srTok.token = ''; return srReq(path, method, body, false); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw bad(d.message || (d.errors && JSON.stringify(d.errors)) || 'Shiprocket request failed', r.status >= 400 && r.status < 500 ? 400 : 502);
+  return d;
+};
+const srPushOrder = async (o, email) => {
+  const parts = String((o.address && o.address.name) || 'Customer').trim().split(/\s+/);
+  const d = await srReq('/orders/create/adhoc', 'POST', {
+    order_id: String(o._id),
+    order_date: new Date(o.createdAt || Date.now()).toISOString().slice(0, 16).replace('T', ' '),
+    pickup_location: E.SHIPROCKET_PICKUP || 'Primary',
+    billing_customer_name: parts[0] || 'Customer',
+    billing_last_name: parts.slice(1).join(' ') || '.',
+    billing_address: (o.address && o.address.line1) || '',
+    billing_city: (o.address && o.address.city) || '',
+    billing_pincode: (o.address && o.address.pincode) || '',
+    billing_state: (o.address && o.address.state) || '',
+    billing_country: 'India',
+    billing_email: email || 'customer@thepitstop.in',
+    billing_phone: (o.address && o.address.phone) || '',
+    shipping_is_billing: true,
+    order_items: (o.items || []).map(i => ({ name: i.name, sku: String(i.product || i.name).slice(0, 40), units: i.qty, selling_price: i.price })),
+    payment_method: 'Prepaid',
+    sub_total: o.total,
+    length: 20, breadth: 12, height: 10, weight: 0.5
+  });
+  if (d.order_id) o.srOrderId = d.order_id;
+  if (d.shipment_id) o.srShipmentId = d.shipment_id;
+  if (d.awb_code) { o.srAwb = d.awb_code; o.trackingId = d.awb_code; o.trackingUrl = 'https://shiprocket.co/tracking/' + d.awb_code; }
+  await o.save();
   return d;
 };
 const rl = {}; const limit = (q, s, n) => { const k = q.ip, t = Date.now(); rl[k] = (rl[k] || []).filter(x => t - x < 9e5); if (rl[k].push(t) > 40) return s.status(429).json({ error: 'Too many attempts' }); n(); };
@@ -129,6 +182,7 @@ app.post('/api/orders/verify', auth, w(async (q, s) => {
   o.paid = true; o.status = 'confirmed'; o.payment = String((okPay && okPay.cf_payment_id) || cf.cf_order_id || ''); await o.save();
   for (const i of o.items) await Product.updateOne({ _id: i.product }, { $inc: { stock: -i.qty } });
   if (o.coupon) await Coupon.updateOne({ code: o.coupon }, { $inc: { usedCount: 1 } });
+  if (E.SHIPROCKET_API_PASSWORD) { try { const u = await User.findById(q.u.id); await srPushOrder(o, u && u.email); } catch (e) { console.error('Shiprocket auto-create:', e.message); } }
   s.json(o);
 }));
 app.get('/api/orders/mine', auth, w(async (q, s) => s.json(await Order.find({ user: q.u.id, paid: true }).sort('-createdAt'))));
@@ -151,6 +205,24 @@ app.patch('/api/admin/orders/:id', adm, w(async (q, s) => {
   if (q.body.trackingId != null) u.trackingId = String(q.body.trackingId);
   if (q.body.trackingUrl != null) u.trackingUrl = String(q.body.trackingUrl);
   s.json(await Order.findByIdAndUpdate(q.params.id, u, { new: true }));
+}));
+app.post('/api/admin/orders/:id/shiprocket', adm, w(async (q, s) => {
+  const o = await Order.findById(q.params.id).populate('user', 'email');
+  if (!o) throw bad('Order not found', 404);
+  if (!o.srOrderId) await srPushOrder(o, o.user && o.user.email);
+  if (o.srShipmentId && !o.srAwb) {
+    const awb = await srReq('/courier/assign/awb', 'POST', { shipment_id: o.srShipmentId }).catch(() => null);
+    const d = awb && awb.response && awb.response.data;
+    if (d && d.awb_code) {
+      o.srAwb = d.awb_code;
+      o.courier = d.courier_name || o.courier || 'Shiprocket';
+      o.trackingId = d.awb_code;
+      o.trackingUrl = 'https://shiprocket.co/tracking/' + d.awb_code;
+      if (o.status === 'confirmed' || o.status === 'packed') o.status = 'shipped';
+      await o.save();
+    }
+  }
+  s.json(o);
 }));
 app.patch('/api/admin/returns/:id', adm, w(async (q, s) => { if (!['requested', 'approved', 'rejected', 'refunded'].includes(q.body.status)) throw bad('Bad status'); s.json(await ReturnReq.findByIdAndUpdate(q.params.id, { status: q.body.status }, { new: true })); }));
 app.post('/api/admin/coupons', adm, w(async (q, s) => s.json(await Coupon.create({ code: q.body.code, percent: Math.min(90, +q.body.percent || 10), minOrder: Math.max(0, +q.body.minOrder || 0), ...(q.body.expiresAt ? { expiresAt: new Date(q.body.expiresAt) } : {}), ...(q.body.maxUses ? { maxUses: +q.body.maxUses } : {}) }))));
@@ -586,6 +658,7 @@ function client() {
     toggleForm: v => { A.showForm = v; if (!v) A.edit = null; route(); },
     status: async (id, s) => { await api('/admin/orders/' + id, 'PATCH', { status: s }); },
     track: async (id, f) => { await api('/admin/orders/' + id, 'PATCH', { courier: f.courier.value, trackingId: f.trackingId.value }); alert('Tracking saved'); },
+    shiprocket: async id => { try { const o = await api('/admin/orders/' + id + '/shiprocket', 'POST'); alert(o.srAwb ? 'Shiprocket AWB: ' + o.srAwb : 'Pushed to Shiprocket (Order #' + o.srOrderId + ')'); route(); } catch (x) { alert(x.message); } },
     retStatus: async (id, s) => { await api('/admin/returns/' + id, 'PATCH', { status: s }); },
     delp: async id => { if (confirm('Delete product?')) { await api('/products/' + id, 'DELETE'); route(); } },
     editp: async id => { A.edit = id ? await api('/products/' + id) : null; A.tab = 'products'; A.showForm = true; route(); },
@@ -1143,7 +1216,7 @@ function client() {
         renderP();
         document.getElementById('adm-q').oninput = ev => { A.q = ev.target.value; renderP(); };
       } else if (tab === 'orders') {
-        body.innerHTML = d.orders.map(o => `<div class="adm-card"><div class="adm-card-main"><a href="#/order/${o._id}"><b>#${o._id.slice(-6).toUpperCase()}</b></a> · ${esc(o.user && o.user.name)} · <b>${inr(o.total)}</b><div class="muted" style="font-size:12px">${new Date(o.createdAt).toLocaleDateString('en-IN')}</div></div><div class="adm-card-actions"><form onsubmit="event.preventDefault();A.track('${o._id}',this)" class="adm-track"><input name="courier" placeholder="Courier" value="${esc(o.courier || '')}"><input name="trackingId" placeholder="Tracking ID" value="${esc(o.trackingId || '')}"><button class="btn o" style="padding:8px 14px">Save</button></form><select style="width:auto" onchange="A.status('${o._id}',this.value)">${[...STEPS, 'cancelled'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>`).join('') || '<p class="muted">No orders yet.</p>';
+        body.innerHTML = d.orders.map(o => `<div class="adm-card"><div class="adm-card-main"><a href="#/order/${o._id}"><b>#${o._id.slice(-6).toUpperCase()}</b></a> · ${esc(o.user && o.user.name)} · <b>${inr(o.total)}</b>${o.srOrderId ? ` <span class="adm-pill">SR #${o.srOrderId}</span>` : ''}<div class="muted" style="font-size:12px">${new Date(o.createdAt).toLocaleDateString('en-IN')}</div></div><div class="adm-card-actions"><form onsubmit="event.preventDefault();A.track('${o._id}',this)" class="adm-track"><input name="courier" placeholder="Courier" value="${esc(o.courier || '')}"><input name="trackingId" placeholder="Tracking ID" value="${esc(o.trackingId || '')}"><button class="btn o" style="padding:8px 14px">Save</button></form><button type="button" class="btn o" style="padding:8px 14px" onclick="A.shiprocket('${o._id}')">${o.srAwb ? 'Synced' : o.srOrderId ? 'Assign AWB' : 'Shiprocket'}</button><select style="width:auto" onchange="A.status('${o._id}',this.value)">${[...STEPS, 'cancelled'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>`).join('') || '<p class="muted">No orders yet.</p>';
       } else if (tab === 'returns') {
         body.innerHTML = (d.returns || []).map(r => `<div class="adm-card"><div class="adm-card-main"><b>Order #${String(r.order).slice(-6).toUpperCase()}</b> · ${esc(r.user && r.user.name)}<div>${esc(r.reason)} <span class="muted">${esc(r.details)}</span></div></div><div class="adm-card-actions"><select style="width:auto" onchange="A.retStatus('${r._id}',this.value)">${['requested', 'approved', 'rejected', 'refunded'].map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>`).join('') || '<p class="muted">No return requests.</p>';
       } else if (tab === 'coupons') {
