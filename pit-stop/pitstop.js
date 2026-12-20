@@ -186,7 +186,33 @@ app.post('/api/orders/verify', auth, w(async (q, s) => {
   s.json(o);
 }));
 app.get('/api/orders/mine', auth, w(async (q, s) => s.json(await Order.find({ user: q.u.id, paid: true }).sort('-createdAt'))));
-app.get('/api/orders/:id', auth, w(async (q, s) => { const o = await Order.findOne({ _id: q.params.id, ...(q.u.role === 'admin' ? {} : { user: q.u.id }) }); if (!o) throw bad('Not found', 404); s.json(o); }));
+app.get('/api/orders/:id', auth, w(async (q, s) => {
+  const o = await Order.findOne({ _id: q.params.id, ...(q.u.role === 'admin' ? {} : { user: q.u.id }) });
+  if (!o) throw bad('Not found', 404);
+  let srActivities = [], srStatus = '';
+  if (o.srShipmentId && E.SHIPROCKET_API_PASSWORD && o.status !== 'delivered' && o.status !== 'cancelled') {
+    try {
+      const tr = await srReq('/courier/track/shipment/' + o.srShipmentId);
+      const td = tr && tr.tracking_data;
+      const st0 = td && td.shipment_track && td.shipment_track[0];
+      if (st0) {
+        let dirty = false;
+        if (st0.awb_code && !o.trackingId) { o.srAwb = st0.awb_code; o.trackingId = st0.awb_code; dirty = true; }
+        if (st0.courier_name && o.courier !== st0.courier_name) { o.courier = st0.courier_name; dirty = true; }
+        const tUrl = (td && td.track_url) || (st0.awb_code ? 'https://shiprocket.co/tracking/' + st0.awb_code : '');
+        if (tUrl && o.trackingUrl !== tUrl) { o.trackingUrl = tUrl; dirty = true; }
+        srStatus = String(st0.current_status || '');
+        if (/deliver/i.test(srStatus) && o.status !== 'delivered') { o.status = 'delivered'; o.deliveredAt = new Date(); dirty = true; }
+        else if (/transit|ship|pickup|dispatch|out for delivery/i.test(srStatus) && ['confirmed', 'packed'].includes(o.status)) { o.status = 'shipped'; dirty = true; }
+        else if (/manifest|ready|awb|pack/i.test(srStatus) && o.status === 'confirmed') { o.status = 'packed'; dirty = true; }
+        else if (/cancel/i.test(srStatus) && o.status !== 'cancelled') { o.status = 'cancelled'; dirty = true; }
+        if (dirty) await o.save();
+        srActivities = Array.isArray(td.shipment_track_activities) ? td.shipment_track_activities.slice(0, 6) : [];
+      }
+    } catch {}
+  }
+  s.json({ ...o.toObject(), srStatus, srActivities });
+}));
 app.post('/api/returns', auth, w(async (q, s) => {
   const o = await Order.findOne({ _id: q.body.orderId, user: q.u.id, paid: true }); if (!o) throw bad('Order not found', 404);
   const reason = String(q.body.reason || '').trim(); if (!reason) throw bad('Reason required');
@@ -1117,7 +1143,7 @@ function client() {
                 return `<div class="ord-item"><div class="ord-thumb" aria-hidden="true">${img ? `<img src="${esc(img)}" alt="${esc(i.name)}">` : carSvg}</div><div><div class="nm">${esc(i.name)}</div><div class="q">${i.qty} &times; ${inr(i.price)}</div></div><div class="p">${inr(i.price * i.qty)}</div></div>`;
               }).join('')}
             </section>
-            ${o.trackingId ? `<section class="ord-sec"><h2>Shipment tracking</h2><div class="acc-row"><span><b>${esc(o.courier || 'Partner')}</b> &middot; ${esc(o.trackingId)}</span>${o.trackingUrl ? `<a class="acc-btn sm" href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Track package &rarr;</a>` : ''}</div></section>` : ''}
+            ${o.trackingId || (o.srActivities && o.srActivities.length) || o.srOrderId ? `<section class="ord-sec"><h2>Shipment tracking</h2>${o.trackingId ? `<div class="acc-row"><span><b>${esc(o.courier || 'Shiprocket')}</b> &middot; ${esc(o.trackingId)}</span>${o.trackingUrl ? `<a class="acc-btn sm" href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Track live &rarr;</a>` : ''}</div>` : `<p style="color:var(--mut);margin:0 0 8px">Order registered with Shiprocket${o.srStatus ? ' · ' + esc(o.srStatus) : ' · Preparing for dispatch'}</p>`}${(o.srActivities && o.srActivities.length) ? `<div style="margin-top:10px">${o.srActivities.map(a => `<div class="acc-row" style="padding:8px 0;font-size:13px"><div><b>${esc(a['sr-status-label'] || a.activity || a.status || '')}</b>${a.location ? ` <span style="color:var(--mut)">&middot; ${esc(a.location)}</span>` : ''}</div><span style="color:var(--mut)">${esc(a.date || '')}</span></div>`).join('')}</div>` : ''}</section>` : ''}
             ${o.paid && o.status !== 'cancelled' ? `<details class="ord-help">
               <summary>Problem with this order? <u>Request a return</u></summary>
               <p class="ord-note">Requests are reviewed by our team against the <a href="#/info/shipping">return policy</a>. If the item arrived damaged, describe the damage clearly so we can approve it faster.</p>
