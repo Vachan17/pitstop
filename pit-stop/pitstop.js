@@ -77,7 +77,7 @@ const srPushOrder = async (o, email) => {
   const d = await srReq('/orders/create/adhoc', 'POST', {
     order_id: String(o._id),
     order_date: new Date(o.createdAt || Date.now()).toISOString().slice(0, 16).replace('T', ' '),
-    pickup_location: E.SHIPROCKET_PICKUP || 'Primary',
+    pickup_location: E.SHIPROCKET_PICKUP || 'home',
     billing_customer_name: parts[0] || 'Customer',
     billing_last_name: parts.slice(1).join(' ') || '.',
     billing_address: (o.address && o.address.line1) || '',
