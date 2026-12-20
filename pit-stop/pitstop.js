@@ -7,7 +7,7 @@ const E = process.env, { Schema } = mongoose, ref = n => ({ type: Schema.Types.O
 const User = mongoose.model('User', new Schema({ name: String, email: { type: String, unique: true, lowercase: true }, phone: String, password: String, role: { type: String, default: 'user' }, address: Object, wishlist: [ref('Product')], resetHash: String, resetExp: Date }, { timestamps: true }));
 const Product = mongoose.model('Product', new Schema({ name: String, brand: String, category: String, scale: String, sku: String, material: String, ageRating: String, price: Number, stock: Number, limited: Boolean, isActive: { type: Boolean, default: true }, color: String, image: String, images: [String], description: String }, { timestamps: true }));
 const Coupon = mongoose.model('Coupon', new Schema({ code: { type: String, unique: true, uppercase: true }, percent: Number, minOrder: { type: Number, default: 0 }, expiresAt: Date, maxUses: Number, usedCount: { type: Number, default: 0 }, active: { type: Boolean, default: true } }));
-const Order = mongoose.model('Order', new Schema({ user: ref('User'), items: [{ product: ref('Product'), name: String, price: Number, qty: Number }], address: Object, subtotal: Number, discount: Number, shipping: Number, total: Number, coupon: String, status: { type: String, default: 'pending' }, courier: String, trackingId: String, trackingUrl: String, deliveredAt: Date, cancellationReason: String, rzp: String, payment: String, paid: { type: Boolean, default: false }, srOrderId: Number, srShipmentId: Number, srAwb: String }, { timestamps: true }));
+const Order = mongoose.model('Order', new Schema({ user: ref('User'), items: [{ product: ref('Product'), name: String, price: Number, qty: Number }], address: Object, subtotal: Number, discount: Number, shipping: Number, total: Number, coupon: String, deliveryMethod: { type: String, default: 'delivery' }, status: { type: String, default: 'pending' }, courier: String, trackingId: String, trackingUrl: String, deliveredAt: Date, cancellationReason: String, rzp: String, payment: String, paid: { type: Boolean, default: false }, srOrderId: Number, srShipmentId: Number, srAwb: String }, { timestamps: true }));
 const Review = mongoose.model('Review', new Schema({ product: ref('Product'), user: ref('User'), name: String, rating: Number, comment: String, verified: { type: Boolean, default: false } }, { timestamps: true }));
 const ReturnReq = mongoose.model('ReturnReq', new Schema({ order: ref('Order'), user: ref('User'), reason: String, details: String, status: { type: String, default: 'requested' } }, { timestamps: true }));
 const Inquiry = mongoose.model('Inquiry', new Schema({ name: String, email: String, message: String, status: { type: String, default: 'open' } }, { timestamps: true }));
@@ -99,6 +99,32 @@ const srPushOrder = async (o, email) => {
   await o.save();
   return d;
 };
+let srPickupPin = '';
+const srGetPickupPin = async () => {
+  if (E.SHIPROCKET_PICKUP_PIN) return E.SHIPROCKET_PICKUP_PIN;
+  if (srPickupPin) return srPickupPin;
+  const d = await srReq('/settings/company/pickup');
+  const list = (d && d.data && d.data.shipping_address) || [];
+  const target = (E.SHIPROCKET_PICKUP || 'home').toLowerCase();
+  const hit = list.find(x => String(x.pickup_location || '').toLowerCase() === target) || list[0];
+  if (hit && hit.pin_code) srPickupPin = String(hit.pin_code);
+  return srPickupPin;
+};
+const srShippingRate = async (pincode, netSubtotal, method = 'delivery') => {
+  if (method === 'pickup') return { shipping: 0, courier: 'Self Pickup', etd: 'Local handover', free: true };
+  if (netSubtotal >= 2999) return { shipping: 0, courier: 'Free Shipping', etd: '', free: true };
+  if (!/^[1-9]\d{5}$/.test(String(pincode || ''))) return { shipping: 0, pending: true };
+  if (!E.SHIPROCKET_API_PASSWORD) return { shipping: 99, courier: 'Standard Shipping', etd: '' };
+  try {
+    const pp = await srGetPickupPin();
+    if (!pp) return { shipping: 99, courier: 'Standard Shipping', etd: '' };
+    const r = await srReq(`/courier/serviceability/?pickup_postcode=${encodeURIComponent(pp)}&delivery_postcode=${encodeURIComponent(String(pincode))}&cod=0&weight=0.5`);
+    const list = (r && r.data && r.data.available_courier_companies) || [];
+    const best = list.filter(c => Number(c.rate) > 0).sort((a, b) => Number(a.rate) - Number(b.rate))[0];
+    if (best) return { shipping: Math.ceil(Number(best.rate)), courier: best.courier_name || 'Shiprocket', etd: best.etd || '' };
+  } catch (e) { console.error('Shiprocket rate error:', e.message); }
+  return { shipping: 99, courier: 'Standard Shipping', etd: '' };
+};
 const rl = {}; const limit = (q, s, n) => { const k = q.ip, t = Date.now(); rl[k] = (rl[k] || []).filter(x => t - x < 9e5); if (rl[k].push(t) > 40) return s.status(429).json({ error: 'Too many attempts' }); n(); };
 
 app.post('/api/auth/register', limit, w(async (q, s) => { const { name, email, password } = q.body; if (!name || !/^\S+@\S+\.\S+$/.test(email || '') || (password || '').length < 8) throw bad('Name, valid email and 8+ character password required'); if (await User.findOne({ email })) throw bad('Email already registered', 409); const u = await User.create({ name, email, password: await bcrypt.hash(password, 12) }); s.json({ token: sign(u), user: pub(u) }); }));
@@ -141,18 +167,23 @@ async function checkCoupon(code, subtotal) {
   if (subtotal != null && c.minOrder && subtotal < c.minOrder) throw bad('Minimum order ₹' + c.minOrder + ' required');
   return c;
 }
-async function price(items, code) {
+async function price(items, code, pincode, deliveryMethod = 'delivery') {
   const ps = await Product.find({ _id: { $in: items.map(i => i.id) } });
   const lines = items.map(i => { const p = ps.find(x => String(x._id) === String(i.id)); if (!p) throw bad('An item in your cart no longer exists'); const qty = Math.max(1, Math.min(10, +i.qty || 1)); if (p.stock < qty) throw bad(p.name + ': only ' + p.stock + ' left'); return { product: p._id, name: p.name, price: p.price, qty }; });
-  const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0), c = code ? await checkCoupon(code, subtotal) : null, discount = c ? Math.round(subtotal * c.percent / 100) : 0, shipping = subtotal - discount >= 2999 ? 0 : 99;
+  const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0), c = code ? await checkCoupon(code, subtotal) : null, discount = c ? Math.round(subtotal * c.percent / 100) : 0;
+  const rate = await srShippingRate(pincode, subtotal - discount, deliveryMethod);
+  const shipping = rate.shipping || 0;
   return { lines, subtotal, discount, shipping, total: subtotal - discount + shipping, coupon: c ? c.code : undefined };
 }
+app.get('/api/shipping/rate', w(async (q, s) => s.json(await srShippingRate(q.query.pincode, +q.query.subtotal || 0, q.query.method === 'pickup' ? 'pickup' : 'delivery'))));
 app.post('/api/coupon', w(async (q, s) => { const c = await checkCoupon(q.body.code, q.body.subtotal); s.json({ code: c.code, percent: c.percent, minOrder: c.minOrder || 0 }); }));
 app.post('/api/orders', auth, w(async (q, s) => {
-  const { items, code, address: a = {} } = q.body; if (!items || !items.length) throw bad('Cart is empty');
-  if (!a.name || !a.line1 || !a.city || !a.state || !/^[1-9]\d{5}$/.test(a.pincode || '') || !/^[6-9]\d{9}$/.test(a.phone || '')) throw bad('Enter a valid name, address, 6-digit PIN and 10-digit mobile');
+  const { items, code, address: a = {}, deliveryMethod: dm } = q.body; if (!items || !items.length) throw bad('Cart is empty');
+  const deliveryMethod = dm === 'pickup' ? 'pickup' : 'delivery';
+  if (!a.name || !/^[6-9]\d{9}$/.test(a.phone || '')) throw bad('Enter a valid name and 10-digit mobile');
+  if (deliveryMethod === 'delivery' && (!a.line1 || !a.city || !a.state || !/^[1-9]\d{5}$/.test(a.pincode || ''))) throw bad('Enter a valid address and 6-digit PIN code');
   if (!E.CASHFREE_APP_ID || !E.CASHFREE_SECRET_KEY) throw bad('Payment gateway not configured', 503);
-  const [p, u] = await Promise.all([price(items, code), User.findById(q.u.id)]);
+  const [p, u] = await Promise.all([price(items, code, a.pincode, deliveryMethod), User.findById(q.u.id)]);
   const oid = new mongoose.Types.ObjectId();
   const proto = String(q.headers['x-forwarded-proto'] || q.protocol || 'https').split(',')[0].trim();
   const host = String(q.headers['x-forwarded-host'] || q.get('host') || 'localhost:3000').split(',')[0].trim();
@@ -168,7 +199,8 @@ app.post('/api/orders', auth, w(async (q, s) => {
     },
     order_meta: { return_url: `${proto}://${host}/#/order/${oid}?cf_verify=1` }
   });
-  const o = await Order.create({ _id: oid, user: q.u.id, items: p.lines, address: a, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, total: p.total, coupon: p.coupon, rzp: cf.order_id });
+  const addr = deliveryMethod === 'pickup' ? { name: a.name, phone: a.phone, line1: a.line1 || 'Self Pickup (Local Handover)', city: a.city || 'Local', state: a.state || 'Local', pincode: a.pincode || '' } : a;
+  const o = await Order.create({ _id: oid, user: q.u.id, items: p.lines, address: addr, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, total: p.total, coupon: p.coupon, deliveryMethod, rzp: cf.order_id });
   s.json({ orderId: o._id, paymentSessionId: cf.payment_session_id, mode: cfMode() });
 }));
 app.post('/api/orders/verify', auth, w(async (q, s) => {
@@ -182,7 +214,7 @@ app.post('/api/orders/verify', auth, w(async (q, s) => {
   o.paid = true; o.status = 'confirmed'; o.payment = String((okPay && okPay.cf_payment_id) || cf.cf_order_id || ''); await o.save();
   for (const i of o.items) await Product.updateOne({ _id: i.product }, { $inc: { stock: -i.qty } });
   if (o.coupon) await Coupon.updateOne({ code: o.coupon }, { $inc: { usedCount: 1 } });
-  if (E.SHIPROCKET_API_PASSWORD) { try { const u = await User.findById(q.u.id); await srPushOrder(o, u && u.email); } catch (e) { console.error('Shiprocket auto-create:', e.message); } }
+  if (E.SHIPROCKET_API_PASSWORD && o.deliveryMethod !== 'pickup') { try { const u = await User.findById(q.u.id); await srPushOrder(o, u && u.email); } catch (e) { console.error('Shiprocket auto-create:', e.message); } }
   s.json(o);
 }));
 app.get('/api/orders/mine', auth, w(async (q, s) => s.json(await Order.find({ user: q.u.id, paid: true }).sort('-createdAt'))));
@@ -929,16 +961,48 @@ function client() {
     checkout: async () => {
       if (!user) return (location.hash = '#/login');
       if (!cart.length) return (location.hash = '#/cart');
-      const a = user.address || {}, t = totals();
-      app.innerHTML = `<div class="acc-page"><div style="max-width:560px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px"><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--acc-ink)">Checkout</h1><a class="acc-btn sm" href="#/cart">&larr; Back to cart</a></div><div class="acc-card"><h3>Delivery &amp; Payment</h3><form id="ck" style="max-width:none"><label class="f">Full name<input class="t" name="name" type="text" value="${esc(a.name || user.name || '')}" required></label><label class="f">Mobile (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" required pattern="[6-9][0-9]{9}"></label><label class="f">Address<input class="t" name="line1" type="text" value="${esc(a.line1 || '')}" required></label><div class="acc-grid acc-g2"><label class="f">City<input class="t" name="city" type="text" value="${esc(a.city || '')}" required></label><label class="f">State<input class="t" name="state" type="text" value="${esc(a.state || '')}" required></label></div><label class="f">PIN code<input class="t" name="pincode" type="text" value="${esc(a.pincode || '')}" required pattern="[1-9][0-9]{5}"></label><div style="margin:14px 0"><div class="acc-sum"><span>Subtotal (${cart.reduce((s, c) => s + c.qty, 0)})</span><span>${inr(t.sub)}</span></div>${t.d ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(t.d)}</span></div>` : ''}<div class="acc-sum"><span>Shipping</span><span>${t.sh ? inr(t.sh) : 'Free'}</span></div><div class="acc-sum t"><span>Total</span><span>${inr(t.t)}</span></div></div><p style="font-size:12px;color:var(--acc-muted);margin:0 0 14px">Standard delivery &middot; Pay by UPI, card, netbanking or wallet via Cashfree</p><button class="acc-btn red" type="submit" style="width:100%;height:44px">Pay securely ${inr(t.t)}</button><div id="err" style="color:var(--acc-red);font-size:13px;margin-top:10px;text-align:center"></div></form></div></div></div>`;
-      document.getElementById('ck').onsubmit = async e => {
+      const a = user.address || {}, t = totals(), net = t.sub - t.d;
+      let dm = 'delivery', shipFee = net >= 2999 ? 0 : null, shipNote = net >= 2999 ? 'Free shipping' : 'Enter 6-digit PIN for live Shiprocket rate';
+      app.innerHTML = `<div class="acc-page"><div style="max-width:560px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px"><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--ink)">Checkout</h1><a class="acc-btn sm" href="#/cart">&larr; Back to cart</a></div><div class="acc-card"><h3 style="margin-top:0">Delivery &amp; Payment</h3><form id="ck" style="max-width:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="delivery" checked style="width:auto;margin-top:3px"><span><b>Shiprocket</b><small style="display:block;color:var(--mut);font-size:12px">By PIN code · Free ≥ ₹2,999</small></span></label><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="pickup" style="width:auto;margin-top:3px"><span><b>Self Pickup</b><small style="display:block;color:var(--mut);font-size:12px">Local handover · Free (₹0)</small></span></label></div><label class="f">Full name<input class="t" name="name" type="text" value="${esc(a.name || user.name || '')}" required></label><label class="f">Mobile (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" required pattern="[6-9][0-9]{9}"></label><div id="ck-addr"><label class="f">Address<input class="t" name="line1" type="text" value="${esc(a.line1 || '')}" required></label><div class="acc-grid acc-g2"><label class="f">City<input class="t" name="city" type="text" value="${esc(a.city || '')}" required></label><label class="f">State<input class="t" name="state" type="text" value="${esc(a.state || '')}" required></label></div><label class="f">PIN code<input class="t" name="pincode" id="ck-pin" type="text" value="${esc(a.pincode || '')}" required pattern="[1-9][0-9]{5}" maxlength="6"></label></div><div style="margin:14px 0"><div class="acc-sum"><span>Subtotal (${cart.reduce((s, c) => s + c.qty, 0)})</span><span>${inr(t.sub)}</span></div>${t.d ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(t.d)}</span></div>` : ''}<div class="acc-sum"><span>Shipping</span><span id="ck-ship">${shipFee === 0 ? 'Free' : 'Enter PIN'}</span></div><div class="acc-sum t"><span>Total</span><span id="ck-tot">${inr(net + (shipFee || 0))}</span></div></div><p id="ck-note" style="font-size:12px;color:var(--mut);margin:0 0 14px">${shipNote} &middot; Pay securely via Cashfree</p><button class="acc-btn red" id="ck-paybtn" type="submit" style="width:100%;height:44px">Pay securely ${inr(net + (shipFee || 0))}</button><div id="err" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center"></div></form></div></div></div>`;
+      const ckForm = document.getElementById('ck'), pinEl = document.getElementById('ck-pin'), addrBox = document.getElementById('ck-addr');
+      const syncShip = () => {
+        const sTxt = dm === 'pickup' ? 'Free (Self Pickup)' : (shipFee === 0 ? 'Free' : (shipFee == null ? 'Enter PIN' : inr(shipFee)));
+        const tot = net + (dm === 'pickup' ? 0 : (shipFee || 0));
+        document.getElementById('ck-ship').textContent = sTxt;
+        document.getElementById('ck-tot').textContent = inr(tot);
+        document.getElementById('ck-paybtn').textContent = 'Pay securely ' + inr(tot);
+        document.getElementById('ck-note').textContent = shipNote + ' · Pay securely via Cashfree';
+      };
+      const fetchRate = async () => {
+        if (dm === 'pickup') { shipFee = 0; shipNote = 'Self Pickup / Local Handover (No courier needed)'; return syncShip(); }
+        if (net >= 2999) { shipFee = 0; shipNote = 'Free shipping unlocked on orders ₹2,999+'; return syncShip(); }
+        const pin = (pinEl.value || '').trim();
+        if (!/^[1-9]\d{5}$/.test(pin)) { shipFee = null; shipNote = 'Enter a valid 6-digit PIN for live Shiprocket rate'; return syncShip(); }
+        document.getElementById('ck-ship').textContent = 'Checking…';
+        try {
+          const r = await api('/shipping/rate?pincode=' + encodeURIComponent(pin) + '&subtotal=' + net + '&method=delivery');
+          shipFee = r.shipping || 0;
+          shipNote = (r.courier || 'Shiprocket') + (r.etd ? ' · Est. ' + r.etd : '');
+        } catch { shipFee = 99; shipNote = 'Standard shipping rate'; }
+        syncShip();
+      };
+      ckForm.querySelectorAll('input[name="deliveryMethod"]').forEach(r => r.addEventListener('change', () => {
+        dm = r.value;
+        const req = dm === 'delivery';
+        addrBox.style.display = req ? '' : 'none';
+        addrBox.querySelectorAll('input').forEach(i => { i.required = req; });
+        fetchRate();
+      }));
+      pinEl.addEventListener('input', () => { if (/^[1-9]\d{5}$/.test(pinEl.value.trim())) fetchRate(); });
+      fetchRate();
+      ckForm.onsubmit = async e => {
         e.preventDefault();
         const err = document.getElementById('err');
         err.textContent = '';
         const d = Object.fromEntries(new FormData(e.target));
         try {
           if (!window.Cashfree) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load Cashfree')); document.body.appendChild(s); });
-          const o = await api('/orders', 'POST', { items: cart, code, address: d });
+          const o = await api('/orders', 'POST', { items: cart, code, address: d, deliveryMethod: d.deliveryMethod });
           const res = await window.Cashfree({ mode: o.mode }).checkout({ paymentSessionId: o.paymentSessionId, redirectTarget: '_modal' });
           if (res && res.error) throw new Error(res.error.message || 'Payment cancelled');
           await api('/orders/verify', 'POST', { orderId: o.orderId });
@@ -1074,8 +1138,8 @@ function client() {
         document.getElementById('acc-sub').textContent = inr(t.sub);
         const dr = document.getElementById('acc-disc-row');
         if (t.d) { dr.style.display = 'flex'; document.getElementById('acc-disc').textContent = '−' + inr(t.d); } else dr.style.display = 'none';
-        document.getElementById('acc-ship').textContent = t.sh ? inr(t.sh) : 'Free';
-        document.getElementById('acc-tot').textContent = inr(t.t);
+        document.getElementById('acc-ship').textContent = (t.sub - t.d >= 2999 || !cart.length) ? 'Free' : 'At checkout';
+        document.getElementById('acc-tot').textContent = inr(t.sub - t.d);
         const co = document.getElementById('acc-co');
         if (!cart.length) { co.style.opacity = '.4'; co.style.pointerEvents = 'none'; } else { co.style.opacity = ''; co.style.pointerEvents = ''; }
         const cc = cart.reduce((n, c) => n + c.qty, 0);
@@ -1167,8 +1231,8 @@ function client() {
               <div class="acc-sum t"><span>Total</span><span>${inr(o.total)}</span></div>
             </section>
             <section class="acc-card" aria-labelledby="ord-da">
-              <h2 id="ord-da">Delivery address</h2>
-              <div class="ord-addr"><b>${esc(o.address.name)}</b>${esc(o.address.line1)}<br>${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.pincode)}${o.address.phone ? '<br>' + esc(o.address.phone) : ''}</div>
+              <h2 id="ord-da">${o.deliveryMethod === 'pickup' ? 'Pickup details' : 'Delivery address'}</h2>
+              <div class="ord-addr"><b>${esc(o.address.name)}</b>${o.deliveryMethod === 'pickup' ? 'Self Pickup / Local Handover (Free)' : `${esc(o.address.line1)}<br>${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.pincode)}`}${o.address.phone ? '<br>' + esc(o.address.phone) : ''}</div>
             </section>
           </aside>
         </div>
@@ -1244,7 +1308,7 @@ function client() {
         renderP();
         document.getElementById('adm-q').oninput = ev => { A.q = ev.target.value; renderP(); };
       } else if (tab === 'orders') {
-        body.innerHTML = d.orders.map(o => `<div class="adm-card"><div class="adm-card-main"><a href="#/order/${o._id}"><b>#${o._id.slice(-6).toUpperCase()}</b></a> · ${esc(o.user && o.user.name)} · <b>${inr(o.total)}</b>${o.srOrderId ? ` <span class="adm-pill">SR #${o.srOrderId}</span>` : ''}<div class="muted" style="font-size:12px">${new Date(o.createdAt).toLocaleDateString('en-IN')}</div></div><div class="adm-card-actions"><form onsubmit="event.preventDefault();A.track('${o._id}',this)" class="adm-track"><input name="courier" placeholder="Courier" value="${esc(o.courier || '')}"><input name="trackingId" placeholder="Tracking ID" value="${esc(o.trackingId || '')}"><button class="btn o" style="padding:8px 14px">Save</button></form><button type="button" class="btn o" style="padding:8px 14px" onclick="A.shiprocket('${o._id}')">${o.srAwb ? 'Synced' : o.srOrderId ? 'Assign AWB' : 'Shiprocket'}</button><select style="width:auto" onchange="A.status('${o._id}',this.value)">${[...STEPS, 'cancelled'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>`).join('') || '<p class="muted">No orders yet.</p>';
+        body.innerHTML = d.orders.map(o => `<div class="adm-card"><div class="adm-card-main"><a href="#/order/${o._id}"><b>#${o._id.slice(-6).toUpperCase()}</b></a> · ${esc(o.user && o.user.name)} · <b>${inr(o.total)}</b>${o.deliveryMethod === 'pickup' ? ' <span class="adm-pill">Self Pickup</span>' : ''}${o.srOrderId ? ` <span class="adm-pill">SR #${o.srOrderId}</span>` : ''}<div class="muted" style="font-size:12px">${new Date(o.createdAt).toLocaleDateString('en-IN')}</div></div><div class="adm-card-actions"><form onsubmit="event.preventDefault();A.track('${o._id}',this)" class="adm-track"><input name="courier" placeholder="Courier" value="${esc(o.courier || '')}"><input name="trackingId" placeholder="Tracking ID" value="${esc(o.trackingId || '')}"><button class="btn o" style="padding:8px 14px">Save</button></form>${o.deliveryMethod === 'pickup' ? '' : `<button type="button" class="btn o" style="padding:8px 14px" onclick="A.shiprocket('${o._id}')">${o.srAwb ? 'Synced' : o.srOrderId ? 'Assign AWB' : 'Shiprocket'}</button>`}<select style="width:auto" onchange="A.status('${o._id}',this.value)">${[...STEPS, 'cancelled'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>`).join('') || '<p class="muted">No orders yet.</p>';
       } else if (tab === 'returns') {
         body.innerHTML = (d.returns || []).map(r => `<div class="adm-card"><div class="adm-card-main"><b>Order #${String(r.order).slice(-6).toUpperCase()}</b> · ${esc(r.user && r.user.name)}<div>${esc(r.reason)} <span class="muted">${esc(r.details)}</span></div></div><div class="adm-card-actions"><select style="width:auto" onchange="A.retStatus('${r._id}',this.value)">${['requested', 'approved', 'rejected', 'refunded'].map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>`).join('') || '<p class="muted">No return requests.</p>';
       } else if (tab === 'coupons') {
