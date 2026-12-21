@@ -565,8 +565,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .hero-btn:hover svg{transform:translateX(4px)}
 @media(max-width:900px){
 .space{height:min(88vh,680px);min-height:540px}
-.stage{justify-content:center;align-items:center;padding-right:0;padding-top:18%}
-.float{width:100%;height:66%}
+.stage{justify-content:center;align-items:center;padding-right:0}
+.float{width:100%;height:100%}
 .hero-ui{padding:24px 22px}
 .hero-copy{margin:0;padding-left:0}
 .hero-copy h1{font-size:clamp(44px,12vw,64px)}
@@ -1765,10 +1765,10 @@ function client() {
         const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
         const aspect = w / h, mob = sp.clientWidth < 900;
         camera.fov = 38;
-        lookX = mob ? -0.08 : -0.85;
-        baseCamX = mob ? -0.15 : -1.05;
-        baseCamY = 0.58;
-        const dist = mob ? 3.55 / Math.max(Math.min(aspect, 1.15), 0.72) : (aspect < 1 ? 4.1 / Math.max(aspect, 0.7) : 3.95);
+        lookX = mob ? 0 : -0.85;
+        baseCamX = mob ? -0.08 : -1.05;
+        baseCamY = mob ? 0.62 : 0.58;
+        const dist = mob ? 4.05 / Math.max(Math.min(aspect, 1.0), 0.62) : (aspect < 1 ? 4.1 / Math.max(aspect, 0.7) : 3.95);
         camera.position.set(baseCamX, baseCamY, dist);
         camera.lookAt(lookX, -0.1, 0);
         renderer.setSize(w, h, false); camera.aspect = aspect; camera.updateProjectionMatrix();
