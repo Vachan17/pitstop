@@ -549,8 +549,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .pg-add:hover:not(:disabled){background:#e10600;color:#fff}.pg-add:disabled{opacity:.35;cursor:not-allowed}
 .space .btn{background:#111;color:#fff;border-color:#111}.space .btn:hover{background:#fff;color:#111}.space .btn.o{background:#fff;color:#111;border-color:#111}.space .btn.o:hover{background:#111;color:#fff}
 #bg-collage{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
-.stage{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:flex-end;padding-right:1.5vw;animation:sc .85s .55s cubic-bezier(.2,.8,.2,1) both}
-.float{position:relative;width:min(820px,56vw);height:min(620px,78vh)}
+.stage{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;animation:sc .85s .55s cubic-bezier(.2,.8,.2,1) both}
+.float{position:relative;width:100%;height:100%}
 .float canvas{width:100%;height:100%;border:0;outline:none;background:transparent;position:relative;z-index:2;display:block}
 .hero-ui{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(28px,4.5vh,52px) 4.2vw;pointer-events:none}
 .hero-copy{margin:auto 0;padding-left:.7vw;max-width:600px;pointer-events:auto}
@@ -559,19 +559,19 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .hero-copy h1{margin:clamp(6px,1.3vh,16px) 0 0;font:italic 200 clamp(56px,6.9vw,120px)/1 "Exo 2",sans-serif;letter-spacing:-.025em;color:#0d0d0d}
 .hero-copy h1 b{font-weight:900;letter-spacing:-.03em}
 .hero-tag{margin:clamp(6px,1.4vh,16px) 0 0;font-size:clamp(22px,2.45vw,42px);font-weight:300;color:#3b3734;letter-spacing:-.01em}
-.hero-btn{display:inline-flex;align-items:center;gap:20px;margin-top:clamp(22px,4vh,44px);padding:0 clamp(24px,2.3vw,42px);height:clamp(50px,6.4vh,62px);border-radius:99px;background:#0d0d0d;color:#fff;font-size:clamp(12px,.95vw,15px);font-weight:500;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;transition:background .2s,transform .2s}
+.hero-btn{display:inline-flex;align-items:center;gap:20px;align-self:flex-end;margin-top:0;pointer-events:auto;padding:0 clamp(24px,2.3vw,42px);height:clamp(50px,6.4vh,62px);border-radius:99px;background:#0d0d0d;color:#fff;font-size:clamp(12px,.95vw,15px);font-weight:500;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;transition:background .2s,transform .2s}
 .hero-btn:hover{background:#2b2b2b;transform:translateY(-2px)}
 .hero-btn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .hero-btn:hover svg{transform:translateX(4px)}
 @media(max-width:900px){
 .space{height:min(88vh,680px);min-height:540px}
-.stage{justify-content:center;align-items:flex-end;padding-right:0}
+.stage{justify-content:center;align-items:center;padding-right:0;padding-top:18%}
 .float{width:100%;height:66%}
 .hero-ui{padding:24px 22px}
 .hero-copy{margin:0;padding-left:0}
 .hero-copy h1{font-size:clamp(44px,12vw,64px)}
 .hero-tag{font-size:clamp(17px,4.6vw,24px)}
-.hero-btn{margin-top:16px;height:46px;padding:0 22px}
+.hero-btn{margin-top:auto;align-self:flex-end;height:46px;padding:0 22px}
 }
 .title{position:absolute;left:5vw;bottom:48px;z-index:5;font-weight:800;font-size:clamp(40px,6vw,84px);line-height:.95;letter-spacing:-.03em;pointer-events:none}
 .title span{display:inline-block;animation:li 1s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(1.5s + var(--i)*70ms)}
@@ -595,7 +595,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .wait .float{opacity:0}`;
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Exo+2:ital,wght@1,200;1,800;1,900&family=Instrument+Sans:wght@400;500;600&family=Jost:wght@300;400;500&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
 <header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop" class="nav-ico" aria-label="Shop" title="Shop"><img src="/img/icon-shop.png" alt="Shop"></a><span id="who"></span></nav></header>
-<section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div><div class="hero-ui"><div class="hero-copy"><div class="hero-eyebrow">Premium toy cars<i></i></div><h1><b>PIT</b>STOP</h1><p class="hero-tag">Collect. Display. Feel the Rush.</p><a class="hero-btn" href="#/shop">Explore collection <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></div></section>
+<section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div><div class="hero-ui"><div class="hero-copy"><div class="hero-eyebrow">Premium toy cars<i></i></div><h1><b>PIT</b>STOP</h1><p class="hero-tag">Collect. Display. Feel the Rush.</p></div><a class="hero-btn" href="#/shop">Explore collection <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></section>
 <main id="app"></main><footer>${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p === 'faq' ? 'FAQ' : p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -1765,10 +1765,10 @@ function client() {
         const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
         const aspect = w / h, mob = sp.clientWidth < 900;
         camera.fov = 38;
-        lookX = mob ? -0.08 : 0;
-        baseCamX = mob ? -0.15 : -0.25;
-        baseCamY = mob ? 0.58 : 0.55;
-        const dist = mob ? 3.55 / Math.max(Math.min(aspect, 1.15), 0.72) : (aspect < 1 ? 3.8 / Math.max(aspect, 0.7) : 3.6);
+        lookX = mob ? -0.08 : -0.85;
+        baseCamX = mob ? -0.15 : -1.05;
+        baseCamY = 0.58;
+        const dist = mob ? 3.55 / Math.max(Math.min(aspect, 1.15), 0.72) : (aspect < 1 ? 4.1 / Math.max(aspect, 0.7) : 3.95);
         camera.position.set(baseCamX, baseCamY, dist);
         camera.lookAt(lookX, -0.1, 0);
         renderer.setSize(w, h, false); camera.aspect = aspect; camera.updateProjectionMatrix();
