@@ -539,6 +539,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .pg-tab.on{background:#e10600;border-color:#e10600;color:#fff;font-weight:700}
 .pg-tab:focus-visible{outline:2px solid #111;outline-offset:2px}
 .pg-grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+@media(max-width:700px){.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-card{padding:10px}.pg-card b{font-size:13.5px}.pg-card small{font-size:11px}.pg-add{padding:6px 10px;font-size:11px}}
+@media(max-width:340px){.pg-grid{grid-template-columns:1fr}}
 .pg-note{color:#555;margin:2rem 0}
 .pg-card{position:relative;display:flex;flex-direction:column;text-decoration:none;background:rgba(255,255,255,.86);color:#111;border:1px solid rgba(0,0,0,.12);border-radius:6px;padding:14px;transition:border-color .2s,transform .2s,box-shadow .2s}
 .pg-card:hover{border-color:#e10600;transform:translateY(-3px);box-shadow:0 16px 32px rgba(180,0,0,.16)}
@@ -606,7 +608,7 @@ function client() {
   const app = document.getElementById('app'), inr = n => '₹' + Number(n || 0).toLocaleString('en-IN'), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const CATS = ['Supercars', 'Classic Cars', 'JDM Legends', 'Muscle Cars', 'Formula Racing', 'Vintage Collectibles', 'Limited Editions', 'Off-Road Machines'], STEPS = ['confirmed', 'packed', 'shipped', 'delivered'];
   let user = null, cart = JSON.parse(localStorage.cart || '[]'), code = localStorage.code || '', cp = null, carGltfP = null;
-  const loadCarGltf = () => carGltfP || (carGltfP = new Promise((ok, no) => new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', ok, undefined, no)));
+  const loadCarGltf = () => carGltfP || (carGltfP = new Promise((ok, no) => new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', ok, undefined, err => { carGltfP = null; no(err); })));
   const isLowEnd = () => (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
   const api = async (p, m = 'GET', b) => { const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.tok || '') }, body: b && JSON.stringify(b) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
   const save = () => { localStorage.cart = JSON.stringify(cart); const cc = document.getElementById('cc'); if (cc) cc.textContent = cart.reduce((a, c) => a + c.qty, 0); };
@@ -1827,6 +1829,7 @@ function client() {
           scene.add(pivot);
           fitCar();
           renderer.render(scene, camera);
+          requestAnimationFrame(() => { fitCar(); renderer.render(scene, camera); });
           clearTimeout(fb); setTimeout(ready, 250);
           let mx = 0, my = 0, tx = 0, ty = 0, baseB = null, baseG = null;
           const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
