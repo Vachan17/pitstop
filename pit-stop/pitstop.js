@@ -435,7 +435,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .adm-cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-width:none;align-items:end}
 .info-article{max-width:760px;margin:0 auto;line-height:1.75;color:#222}.info-article h1{font-size:clamp(28px,5vw,44px);margin:0 0 18px;color:#111}.info-article h2{font-size:20px;margin:32px 0 10px;color:#111}.info-article p,.info-article li{color:#333}.info-article a{color:#c8102e;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}header nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}}
-@media(max-width:520px){footer{padding:24px 3vw calc(24px + env(safe-area-inset-bottom,0px));gap:8px 14px;font-size:12.5px;flex-wrap:nowrap;overflow-x:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-card{padding:10px}.btn{padding:10px 18px;font-size:14px}}
+@media(max-width:520px){footer{padding:24px 4vw calc(24px + env(safe-area-inset-bottom,0px));gap:10px;font-size:13px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-card{padding:10px}.btn{padding:10px 18px;font-size:14px}}
 @media(max-width:360px){.grid,.pg-grid{grid-template-columns:1fr}}
 .sk{background:linear-gradient(90deg,#f2f2f4 25%,#e8e8ec 50%,#f2f2f4 75%);background-size:200% 100%;animation:sk 1.4s ease-in-out infinite;border-radius:6px}
 .pg .sk{background:linear-gradient(90deg,#eee 25%,#e2e2e2 50%,#eee 75%);background-size:200% 100%}
@@ -561,9 +561,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .hero-copy h1{margin:clamp(6px,1.3vh,16px) 0 0;font:italic 200 clamp(56px,6.9vw,120px)/1 "Exo 2",sans-serif;letter-spacing:-.025em;color:#0d0d0d}
 .hero-copy h1 b{font-weight:900;letter-spacing:-.03em}
 .hero-tag{margin:clamp(6px,1.4vh,16px) 0 0;font-size:clamp(22px,2.45vw,42px);font-weight:300;color:#3b3734;letter-spacing:-.01em}
-.hero-btn{display:inline-flex;align-items:center;gap:20px;align-self:flex-end;margin-top:0;pointer-events:auto;padding:0 clamp(24px,2.3vw,42px);height:clamp(50px,6.4vh,62px);border-radius:99px;background:#0d0d0d;color:#fff;font-size:clamp(12px,.95vw,15px);font-weight:500;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;transition:background .2s,transform .2s}
-.hero-btn:hover{background:#2b2b2b;transform:translateY(-2px)}
-.hero-btn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.hero-btn{display:inline-flex;align-items:center;gap:16px;align-self:flex-end;margin-top:0;pointer-events:auto;padding:0 clamp(22px,2.2vw,34px);height:clamp(46px,5.8vh,56px);border-radius:6px;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);color:#0d0d0d;border:1.5px solid #0d0d0d;box-shadow:0 10px 28px rgba(0,0,0,.08);font-size:clamp(12px,.95vw,14px);font-weight:600;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;transition:background .22s,color .22s,border-color .22s,transform .22s}
+.hero-btn:hover{background:#c8102e;border-color:#c8102e;color:#fff;transform:translateY(-2px)}
+.hero-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .hero-btn:hover svg{transform:translateX(4px)}
 @keyframes ob-in{from{opacity:0}to{opacity:1}}
 @keyframes ob-bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-28px)}55%{transform:translateY(9px)}75%{transform:translateY(-4px)}}
@@ -602,21 +602,21 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 @media (prefers-reduced-motion:reduce){.space *{animation:none!important}.c,.loader{display:none}}
 .wait .c,.wait .stage,.wait .title span{animation-play-state:paused!important}
 .wait .float{opacity:0}
-.ft-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 24px;flex-basis:100%}
-.dev-by{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-basis:100%;margin-top:6px;font-size:13px;color:#707070}
+.ft-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 24px;width:100%}
+.dev-by{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;font-size:13px;color:#707070}
 .v17-svg{width:52px;height:auto;display:block;flex:none}
 .cursive-container{font-family:'Pacifico',cursive;font-size:clamp(75px,21vw,155px);fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;text-anchor:middle;letter-spacing:.04em}
-.cursive-char{opacity:0;stroke:#111;stroke-dasharray:var(--dash) var(--dash);stroke-dashoffset:var(--dash);animation:drawCursive var(--draw) ease-out var(--delay) forwards}
-@keyframes drawCursive{to{stroke-dashoffset:0;opacity:1}}
+.cursive-char{opacity:0;stroke:#111;stroke-dasharray:var(--dash) var(--dash);stroke-dashoffset:var(--dash);animation:drawCursive 1.5s ease-out var(--delay) infinite}
+@keyframes drawCursive{0%{stroke-dashoffset:var(--dash);opacity:0}10%{opacity:1}65%,88%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 .ambient-glow{animation:ambientPulse 4s ease-in-out infinite alternate}
 @keyframes ambientPulse{0%{opacity:.3}100%{opacity:.5}}
 .text-group{animation:gentleFloat 5s ease-in-out infinite;animation-delay:3s}
 @keyframes gentleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@media(max-width:520px){.ft-links{flex-wrap:nowrap;gap:8px 14px;overflow-x:auto}}`;
+@media(max-width:520px){footer{flex-direction:column;align-items:center}.ft-links{flex-wrap:wrap;gap:8px 16px;overflow:visible}}`;
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pit Stop — die-cast collectibles</title><meta name="description" content="Die-cast toy cars and collectibles in India."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;800&family=Big+Shoulders+Display:wght@700;900&family=Exo+2:ital,wght@1,200;1,800;1,900&family=Instrument+Sans:wght@400;500;600&family=Jost:wght@300;400;500&family=Pacifico&family=Poppins:wght@400;700;800&display=swap"><script src="https://accounts.google.com/gsi/client" async defer></script><script>window.__G_CID=__G_CID__;</script><style>${CSS}</style></head><body>
 <header><a class="logo" href="#/">PIT STOP</a><nav><a href="#/shop" class="nav-ico" aria-label="Shop" title="Shop"><img src="/img/icon-shop.png" alt="Shop"></a><span id="who"></span></nav></header>
 <section class="space wait" id="space" style="display:none"><div class="c" aria-hidden="true"></div><div class="c right" aria-hidden="true"></div><div class="loader" aria-hidden="true"><div class="loader-brand">Pit Stop</div><div class="roll-wrap"><div class="roll"><span>Warming up the engine</span><span>Tuning the chassis</span><span>Polishing die-cast</span><span>Entering the garage</span><span>Warming up the engine</span></div></div></div><canvas id="bg-collage" aria-hidden="true"></canvas><div class="stage"><div class="float"><canvas id="car" aria-label="BMW G82 M4 with Adro Kit 2022"></canvas></div></div><div class="hero-ui"><div class="hero-copy"><div class="hero-eyebrow">Premium toy cars<i></i></div><h1><b>PIT</b>STOP</h1><p class="hero-tag">Collect. Display. Feel the Rush.</p></div><a class="hero-btn" href="#/shop">Explore collection <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div></section>
-<main id="app"></main><footer><div class="ft-links">${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p === 'faq' ? 'FAQ' : p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</div><div class="dev-by"><span>Developed by</span><svg class="v17-svg" xmlns="http://www.w3.org/2000/svg" viewBox="240 45 470 210" role="img" aria-label="Neon Cursive animation for V17"><g class="text-group"><text class="cursive-container" x="475" y="195"><tspan class="cursive-char" style="--color:#c8102e; --dash:498; --draw:1.00s; --delay:0.40s; --pulse-delay:1.70s;">V</tspan><tspan class="cursive-char" style="--color:#f97316; --dash:481; --draw:1.12s; --delay:0.65s; --pulse-delay:2.07s;">1</tspan><tspan class="cursive-char" style="--color:#eab308; --dash:405; --draw:1.24s; --delay:0.90s; --pulse-delay:2.44s;">7</tspan></text></g></svg></div></footer>
+<main id="app"></main><footer><div class="ft-links">${['contact', 'faq', 'shipping', 'privacy', 'terms'].map(p => `<a href="#/info/${p}">${p === 'faq' ? 'FAQ' : p[0].toUpperCase() + p.slice(1)}</a>`).join('')}</div><div class="dev-by"><span>Developed by</span><svg class="v17-svg" xmlns="http://www.w3.org/2000/svg" viewBox="240 45 470 210" role="img" aria-label="Neon Cursive animation for V17"><g class="text-group"><text class="cursive-container" x="475" y="195"><tspan class="cursive-char" style="--color:#c8102e; --dash:498; --delay:0.00s;">V</tspan><tspan class="cursive-char" style="--color:#f97316; --dash:481; --delay:0.12s;">1</tspan><tspan class="cursive-char" style="--color:#eab308; --dash:405; --delay:0.24s;">7</tspan></text></g></svg></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
