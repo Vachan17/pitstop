@@ -479,9 +479,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ab-care ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem 2.5rem;text-align:center}
 .ab-care li{padding:1.5rem 0;border-top:2px solid var(--red);font-size:1.08rem;line-height:1.5;text-transform:capitalize}
 .ab-about{background:#0b0b0b;color:#f5f5f5;padding:clamp(3.5rem,7vw,5.5rem) clamp(1.25rem,6vw,4rem);text-align:center;border-top:1px solid #222}
-.ab-about-in{max-width:700px;margin:0 auto}
-.ab-about h3{font-size:clamp(2.2rem,4.5vw,3.8rem);font-weight:900;text-transform:uppercase;margin:0 0 1.4rem;color:#9e0b16}
-.ab-about p{margin:0;font-size:1.08rem;line-height:1.75;color:#d6d0c8}
+.ab-about-in{max-width:min(1160px,92vw);margin:0 auto}
+.ab-about h3{font-size:clamp(3rem,7vw,6rem);font-weight:900;text-transform:uppercase;margin:0 0 1.6rem;color:#9e0b16}
+.ab-about p{margin:0;font-size:clamp(1.15rem,1.65vw,1.55rem);line-height:1.75;color:#d6d0c8}
 .sp{position:relative;overflow:hidden;container-type:size;background:#fff;width:100%;height:clamp(420px,68vh,640px);touch-action:pan-y;cursor:grab;isolation:isolate}
 .sp-car{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
 .sp-sh{position:absolute;left:50%;bottom:14%;width:min(360px,56vw);height:48px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.16),transparent);pointer-events:none;z-index:1}
