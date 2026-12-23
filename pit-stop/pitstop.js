@@ -12,7 +12,7 @@ const Review = mongoose.model('Review', new Schema({ product: ref('Product'), us
 const ReturnReq = mongoose.model('ReturnReq', new Schema({ order: ref('Order'), user: ref('User'), reason: String, details: String, status: { type: String, default: 'requested' } }, { timestamps: true }));
 const Inquiry = mongoose.model('Inquiry', new Schema({ name: String, email: String, message: String, status: { type: String, default: 'open' } }, { timestamps: true }));
 
-const app = express(); app.use(express.json({ limit: '200kb' })); app.use('/img', express.static(__dirname + '/public/img'));
+const app = express(); app.use(express.json({ limit: '200kb' })); app.use('/img', express.static(__dirname + '/public/img', { maxAge: '7d' }));
 app.get(['/favicon.ico', '/favicon.png'], (q, s) => s.sendFile(__dirname + '/public/img/favicon.png'));
 let dbReady;
 function connectDb() {
@@ -152,8 +152,9 @@ app.get('/api/products/:id', w(async (q, s) => { const p = await Product.findByI
 app.get('/api/products/:id/reviews', w(async (q, s) => s.json(await Review.find({ product: q.params.id }).sort('-createdAt'))));
 app.post('/api/products/:id/reviews', auth, w(async (q, s) => {
   const rating = Math.max(1, Math.min(5, Math.round(+q.body.rating || 5))), comment = String(q.body.comment || '').trim().slice(0, 600);
-  if (!comment) throw bad('Please write a comment');
   const [u, bought] = await Promise.all([User.findById(q.u.id), Order.exists({ user: q.u.id, paid: true, 'items.product': q.params.id })]);
+  const existing = await Review.findOne({ product: q.params.id, user: q.u.id });
+  if (existing) { existing.rating = rating; if (comment) existing.comment = comment; existing.verified = existing.verified || !!bought; await existing.save(); return s.json(existing); }
   s.json(await Review.create({ product: q.params.id, user: q.u.id, name: u ? u.name : 'Collector', rating, comment, verified: !!bought }));
 }));
 app.post('/api/products', adm, w(async (q, s) => s.json(await Product.create(q.body))));
@@ -289,7 +290,7 @@ app.delete('/api/admin/coupons/:id', adm, w(async (q, s) => { await Coupon.findB
 
 const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth;overflow-x:clip}body{margin:0;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#111;background:#fff}a{color:inherit}button,a,input,select{touch-action:manipulation}
 header{display:flex;align-items:center;gap:28px;padding:18px 2vw 18px 5vw;border-bottom:1px solid #e5e5e5;position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);color:#111;backdrop-filter:blur(8px);flex-wrap:wrap}
-.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}header nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}header nav a{text-decoration:none;color:#555}header nav a:hover{color:#111}.nav-ico{display:inline-flex;align-items:center;gap:5px}#who{display:inline-flex;align-items:center;gap:12px}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-shop"]{width:22px;height:22px}.nav-ico img[src*="icon-user"]{width:22px;height:22px}.nav-ico img[src*="icon-cart"]{width:22px;height:22px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{font-size:11px;font-weight:700;background:#111;color:#fff;border-radius:999px;padding:1px 6px;line-height:1.3}.nav-user{position:relative;display:inline-flex;align-items:center}.nav-pop{position:absolute;top:calc(100% + 10px);right:0;min-width:200px;background:#fff;color:#111;border:1px solid #e5e5e5;border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.1);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .15s,transform .15s;z-index:30;text-align:left}.nav-pop b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}.nav-pop span{display:block;font-size:12px;color:#666;line-height:1.45;word-break:break-word}.nav-user:hover .nav-pop,.nav-user:focus-within .nav-pop{opacity:1;pointer-events:auto;transform:none}
+.logo{font-weight:700;letter-spacing:.2em;text-decoration:none;color:#111}header nav{display:flex;gap:20px;margin-left:auto;flex-wrap:wrap;align-items:center}header nav a{text-decoration:none;color:#555}header nav a:hover{color:#111}.nav-ico{position:relative;display:inline-flex;align-items:center}#who{display:inline-flex;align-items:center;gap:inherit}.nav-ico img{width:20px;height:20px;object-fit:contain;display:block;filter:brightness(0);opacity:.82;transition:opacity .15s,transform .15s}.nav-ico img[src*="icon-wish"]{width:14px;height:14px}.nav-ico img[src*="icon-shop"]{width:22px;height:22px}.nav-ico img[src*="icon-user"]{width:22px;height:22px}.nav-ico img[src*="icon-cart"]{width:22px;height:22px}.nav-ico:hover img{opacity:1;transform:scale(1.08)}.nav-cc{position:absolute;top:-6px;right:-8px;min-width:16px;height:16px;padding:0 4px;display:none;place-items:center;font-size:10px;font-weight:700;background:#c8102e;color:#fff;border-radius:999px;line-height:1}.nav-user{position:relative;display:inline-flex;align-items:center}.nav-pop{position:absolute;top:calc(100% + 10px);right:0;min-width:200px;background:#fff;color:#111;border:1px solid #e5e5e5;border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.1);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .15s,transform .15s;z-index:30;text-align:left}.nav-pop b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}.nav-pop span{display:block;font-size:12px;color:#666;line-height:1.45;word-break:break-word}.nav-user:hover .nav-pop,.nav-user:focus-within .nav-pop{opacity:1;pointer-events:auto;transform:none}
 main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:6vh 5vw}main>*{animation:pgIn .24s ease-out both}@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(34px,7vw,80px);line-height:1.02;font-weight:600;letter-spacing:-.03em;margin:0 0 24px}h2{font-weight:600;font-size:24px;margin:48px 0 16px}
 .btn{display:inline-block;background:#111;color:#fff;border:1px solid #111;padding:12px 26px;text-decoration:none;cursor:pointer;font:inherit;border-radius:99px}.btn:hover{background:#2b2b2b;border-color:#2b2b2b;color:#fff}.btn.o{background:#fff;color:#111;border-color:#d4d4d4}.btn.o:hover{border-color:#111;background:#fff;color:#111}.btn:disabled{opacity:.3}
@@ -435,7 +436,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .adm-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;background:#f2f2f4;color:#333}.adm-pill.low{background:#fde8e8;color:#c8102e}
 .adm-cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-width:none;align-items:end}
 .info-article{max-width:760px;margin:0 auto;line-height:1.75;color:#222}.info-article h1{font-size:clamp(28px,5vw,44px);margin:0 0 18px;color:#111}.info-article h2{font-size:20px;margin:32px 0 10px;color:#111}.info-article p,.info-article li{color:#333}.info-article a{color:#c8102e;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between}.logo{font-size:14px;letter-spacing:.14em}header nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}}
+@media(max-width:760px){header{padding:12px 2.5vw 12px 4vw;gap:8px 12px;justify-content:space-between;backdrop-filter:none;background:rgba(255,255,255,.98)}.logo{font-size:14px;letter-spacing:.14em}header nav{margin:0 0 0 auto;width:auto;gap:12px 14px;font-size:13px}main{padding:4vh 4vw}input,select{font-size:16px}.pd{grid-template-columns:1fr}.adm-form{grid-template-columns:1fr}.adm-track input{width:100%}}
 @media(max-width:520px){footer{padding:24px 4vw calc(24px + env(safe-area-inset-bottom,0px));gap:10px;font-size:13px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-card{padding:10px}.btn{padding:10px 18px;font-size:14px}}
 @media(max-width:360px){.grid,.pg-grid{grid-template-columns:1fr}}
 .sk{background:linear-gradient(90deg,#f2f2f4 25%,#e8e8ec 50%,#f2f2f4 75%);background-size:200% 100%;animation:sk 1.4s ease-in-out infinite;border-radius:6px}
@@ -490,9 +491,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .ab-crit p{font-size:clamp(22px,4.5vw,72px);font-weight:800;line-height:1.08;color:var(--ink);transform:rotateX(-90deg) translateY(55%);opacity:0}
 .ab-crit li:hover h4,.ab-crit li:focus-within h4,.ab-crit li.open h4{transform:rotateX(90deg) translateY(-55%);opacity:0}
 .ab-crit li:hover p,.ab-crit li:focus-within p,.ab-crit li.open p{transform:rotateX(0deg) translateY(0);opacity:1}
-.ab-care{background:#0b0b0b;color:#fff;margin-top:clamp(4rem,8vw,6.5rem);padding:clamp(3rem,5.5vw,4.5rem) clamp(1.25rem,6vw,4rem) clamp(1.25rem,2.5vw,2rem);text-align:center}
+.ab-care{background:#0b0b0b;color:#fff;margin-top:0;padding:clamp(5rem,9vw,8rem) clamp(1.25rem,6vw,4rem) clamp(1.25rem,2.5vw,2rem);text-align:center}
 .ab-care>div{max-width:1160px;margin:0 auto}
-.ab-care .ab-h{margin:0 auto 2.5rem;color:#fff}
+.ab-care .ab-h{margin:0 auto 3rem;color:#fff;font-size:clamp(2.8rem,6vw,5.2rem)}
 .ab-care ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem 2.5rem;text-align:center}
 .ab-care li{padding:1.5rem 0;border-top:2px solid var(--red);font-size:1.08rem;line-height:1.5;text-transform:capitalize}
 .ab-about{position:relative;overflow:hidden;background:#0b0b0b;color:#f5f5f5;min-height:78vh;display:flex;align-items:center;justify-content:center;padding:clamp(4rem,8vw,6.5rem) clamp(1.25rem,4vw,3rem) clamp(5.5rem,10vw,8.5rem);text-align:center}
@@ -501,11 +502,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 @keyframes aboutCap{0%,12%,100%{color:#efe9e1}20%,32%{color:#cfe8d5}40%,52%{color:#e10600}60%,72%{color:#d8e4f5}80%,92%{color:#f0dfc4}}
 .ab-about h3{position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);display:grid;place-items:center;margin:0;font-size:clamp(6rem,28vw,34rem);line-height:.85;font-weight:900;text-transform:uppercase;letter-spacing:.02em;color:rgba(239,233,225,.24);animation:aboutWm 20s ease-in-out infinite;pointer-events:none;user-select:none;white-space:nowrap;z-index:0}
 .ab-about p{position:relative;z-index:1;margin:0;font-size:clamp(1.3rem,2.05vw,1.9rem);line-height:1.65;color:#e5e0d8}
-.ab-about p::first-letter{font-family:'Pinyon Script',cursive;font-size:3em;font-weight:400;color:#efe9e1;animation:aboutCap 20s ease-in-out infinite;line-height:.75;padding-right:6px}
-.sp{position:relative;overflow:hidden;container-type:size;background:#fff;width:100%;height:clamp(420px,68vh,640px);touch-action:pan-y;cursor:grab;isolation:isolate}
+.ab-d{font-family:'Pinyon Script',cursive;font-size:3em;font-weight:400;color:#efe9e1;animation:aboutCap 20s ease-in-out infinite;line-height:.75;padding-right:4px}
+.ab-sw{display:inline-block;opacity:0;transform:translateY(22px);transition:opacity .35s ease,transform .42s cubic-bezier(.22,1,.36,1)}
+.ab-sw.on{opacity:1;transform:translateY(0)}
+@media (prefers-reduced-motion:reduce){.ab-sw{opacity:1;transform:none;transition:none}}
+.sp{position:relative;overflow:hidden;container-type:size;background:#fff;width:100%;height:clamp(500px,78vh,760px);touch-action:pan-y;cursor:grab;isolation:isolate}
 .sp-car{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
 .sp-sh{position:absolute;left:50%;bottom:14%;width:min(360px,56vw);height:48px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.16),transparent);pointer-events:none;z-index:1}
-@media (max-width:899px){.ab-intro{grid-template-columns:1fr;gap:2rem}.ab-scales li{grid-template-columns:4.6rem 1fr;gap:.4rem 1rem}.ab-sc{font-size:2rem}.ab-scales li>div:nth-child(3){grid-column:1/-1}.ab-care ul{grid-template-columns:1fr}}
+@media (max-width:899px){.ab-intro{grid-template-columns:1fr;gap:2rem}.ab-feat ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;width:100%}.ab-feat li{display:flex;align-items:center;justify-content:center;text-align:center;padding:.7rem .6rem;font-size:.92rem}.ab-feat li:last-child{grid-column:1/-1}.ab-scales li{grid-template-columns:4.6rem 1fr;gap:.4rem 1rem}.ab-sc{font-size:2rem}.ab-scales li>div:nth-child(3){grid-column:1/-1}.ab-care ul{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.ab *{transition:none!important}}
 .ps-ticker{background:var(--red);overflow:hidden;white-space:nowrap;border-block:2px solid #000}
 .ps-ticker-track{display:inline-flex;animation:ps-scroll 32s linear infinite}
@@ -649,7 +653,7 @@ function client() {
   const loadCarGltf = () => carGltfP || (carGltfP = new Promise((ok, no) => new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', ok, undefined, err => { carGltfP = null; no(err); })));
   const isLowEnd = () => (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
   const api = async (p, m = 'GET', b) => { const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.tok || '') }, body: b && JSON.stringify(b) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
-  const save = () => { localStorage.cart = JSON.stringify(cart); const cc = document.getElementById('cc'); if (cc) cc.textContent = cart.reduce((a, c) => a + c.qty, 0); };
+  const save = () => { localStorage.cart = JSON.stringify(cart); const cc = document.getElementById('cc'); if (cc) { const n = cart.reduce((a, c) => a + c.qty, 0); cc.textContent = n; cc.style.display = n ? 'grid' : 'none'; } };
   const stock = p => p.stock < 1 ? 'Sold out' : p.stock < 5 ? 'Only ' + p.stock + ' left' : 'In stock';
   const card = p => { A.cache[p._id] = p; const badge = p.stock < 1 ? 'Sold out' : p.limited ? 'Rare' : p.stock < 5 ? 'Low stock' : ''; return `<a class="pg-card" href="#/p/${p._id}">${badge ? `<span class="pg-badge">${badge}</span>` : ''}<div class="img">${p.image ? `<img loading="lazy" decoding="async" src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span style="color:' + esc(p.color || '#999') + '">●</span>'}</div><b>${esc(p.name)}</b><small class="muted">${esc(p.brand)} · ${esc(p.scale)} · ${stock(p)}</small><small class="muted" style="font-size:11px;line-height:1.35;margin-top:6px">Images are for representation purposes only and not real; colours are subject to change.</small><div class="pg-foot"><strong>${inr(p.price)}</strong><button class="pg-add" ${p.stock < 1 ? 'disabled' : ''} onclick="event.preventDefault();event.stopPropagation();A.add('${p._id}',1);this.textContent='Added'">Add to cart</button></div></a>`; };
   const steps = s => '<div class="steps">' + STEPS.map((x, i) => `<i class="${STEPS.indexOf(s) >= i ? 'on' : ''}">${x}</i>`).join('') + (s === 'cancelled' ? '<i class="on">cancelled</i>' : '') + '</div>';
@@ -781,19 +785,75 @@ function client() {
         { tag: 'Collection', title: 'JDM Legends', text: 'Skyline GT-R R34, Supra MK4 and more. Iconic street machines in stock.', price: 'From ₹599', cta: 'Browse JDM', link: '#/shop/JDM%20Legends', image: '/img/skyline-r34.png', color: '#1f4bff' },
         { tag: 'Offer', title: 'Muscle & Free Shipping', text: 'Orders above ₹2,999 ship free across India — use PITSTOP10 for 10% off.', price: 'From ₹2,199', cta: 'Start shopping', link: '#/shop/Muscle%20Cars', image: '/img/ford%20mustang%20boss.jpeg', color: '#ffd400' }
       ];
-      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="rv" style="margin:0"><svg class="ab-hero-svg" viewBox="-60 -40 1120 1140" role="img" aria-label="More than just miniature cars."><text x="0" y="340" font-size="340" textLength="660" lengthAdjust="spacingAndGlyphs"><tspan class="s">M</tspan>ORE</text><text x="700" y="217" font-size="135" textLength="300" lengthAdjust="spacingAndGlyphs">THAN</text><text x="700" y="340" font-size="135" textLength="300" lengthAdjust="spacingAndGlyphs">JUST</text><text x="0" y="660" font-size="310" textLength="1000" lengthAdjust="spacingAndGlyphs">MINIATURE</text><text x="230" y="1020" font-size="380" textLength="770" lengthAdjust="spacingAndGlyphs" class="r"><tspan class="s">C</tspan>ARS.</text></svg></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div><div class="ab-about"><div class="ab-about-in rv"><h3>About Us</h3><p>Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.</p></div></div><div class="sp" id="hang-stage" aria-label="Interactive hanging 3D model car"><div class="sp-sh"></div><canvas class="sp-car" id="hang-car"></canvas></div></section>`;
+      app.innerHTML = `<section class="ps-news" aria-label="Featured offers"><div class="ps-slider" id="ps-slider" tabindex="0" aria-roledescription="carousel"><div class="ps-track" id="ps-track">${SLIDES.map((s, k) => `<article class="ps-slide" aria-hidden="${k !== 0}" style="--accent:${s.color}"><div class="ps-info"><span class="ps-tag">${esc(s.tag)}</span><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p><div class="ps-row">${s.price ? `<strong class="ps-price">${esc(s.price)}</strong>` : ''}<a class="ps-btn" href="${s.link}" tabindex="${k === 0 ? 0 : -1}">${esc(s.cta)}</a></div></div><div class="ps-visual">${s.image ? `<img src="${s.image}" alt="${esc(s.title)}" loading="${k === 0 ? 'eager' : 'lazy'}" decoding="async"${k === 0 ? ' fetchpriority="high"' : ''}>` : `<span class="ps-ghost">${esc(s.title)}</span>`}</div></article>`).join('')}</div><button class="ps-arrow ps-prev" id="ps-prev" aria-label="Previous slide">‹</button><button class="ps-arrow ps-next" id="ps-next" aria-label="Next slide">›</button><div class="ps-dots" id="ps-dots" role="tablist">${SLIDES.map((_, k) => `<button role="tab" aria-selected="${k === 0}" aria-label="Go to slide ${k + 1}" class="ps-dot${k === 0 ? ' on' : ''}" data-i="${k}"></button>`).join('')}</div></div></section><section class="ab" aria-labelledby="ab-t"><div class="ab-wrap"><h2 id="ab-t" class="rv" style="margin:0"><svg class="ab-hero-svg" viewBox="-60 -40 1120 1140" role="img" aria-label="More than just miniature cars."><text x="0" y="340" font-size="340" textLength="660" lengthAdjust="spacingAndGlyphs"><tspan class="s">M</tspan>ORE</text><text x="700" y="217" font-size="135" textLength="300" lengthAdjust="spacingAndGlyphs">THAN</text><text x="700" y="340" font-size="135" textLength="300" lengthAdjust="spacingAndGlyphs">JUST</text><text x="0" y="660" font-size="310" textLength="1000" lengthAdjust="spacingAndGlyphs">MINIATURE</text><text x="230" y="1020" font-size="380" textLength="770" lengthAdjust="spacingAndGlyphs" class="r"><tspan class="s">C</tspan>ARS.</text></svg></h2><div class="ab-intro rv"><p>Diecast cars are miniature replicas of real-life automobiles, primarily manufactured using metal alloys such as zinc alloy. They recreate the design, proportions and details of actual vehicles, making them popular among automobile enthusiasts and collectors.</p><div class="ab-feat"><p>Depending on the model, they may feature:</p><ul><li>Opening doors</li><li>Detailed interiors</li><li>Working steering</li><li>Realistic wheels</li><li>Miniature engine details</li></ul></div></div><div class="ab-ribbon" aria-hidden="true"><div class="ps-ticker-track">${['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage'].concat(['Small scale. Serious passion.', 'Built for collectors', 'Precision in every detail', 'Legendary machines in miniature', 'Crafted for the display shelf', 'Driven by heritage']).map(s => `<span class="ab-ribbon-item">${s}</span>`).join('')}</div></div><h3 class="ab-h rv">Pick your scale</h3><ul class="ab-scales"><li class="rv"><span class="ab-sc">1:12</span><div class="ab-bar" role="img" aria-label="Approx. length 35–40 cm"><span data-w="1.000" style="transform:scaleX(1.000)"></span></div><div><b>35–40 cm*</b><small>Large display models</small></div></li><li class="rv"><span class="ab-sc">1:18</span><div class="ab-bar" role="img" aria-label="Approx. length 23–28 cm"><span data-w="0.700" style="transform:scaleX(0.700)"></span></div><div><b>23–28 cm*</b><small>Highly detailed collectibles</small></div></li><li class="rv"><span class="ab-sc">1:24</span><div class="ab-bar" role="img" aria-label="Approx. length 17–20 cm"><span data-w="0.500" style="transform:scaleX(0.500)"></span></div><div><b>17–20 cm*</b><small>Popular display size</small></div></li><li class="rv"><span class="ab-sc">1:32</span><div class="ab-bar" role="img" aria-label="Approx. length 13–15 cm"><span data-w="0.375" style="transform:scaleX(0.375)"></span></div><div><b>13–15 cm*</b><small>Compact collectibles</small></div></li><li class="rv"><span class="ab-sc">1:43</span><div class="ab-bar" role="img" aria-label="Approx. length 9–11 cm"><span data-w="0.275" style="transform:scaleX(0.275)"></span></div><div><b>9–11 cm*</b><small>Detailed compact models</small></div></li><li class="rv"><span class="ab-sc">1:64</span><div class="ab-bar" role="img" aria-label="Approx. length 6–8 cm"><span data-w="0.200" style="transform:scaleX(0.200)"></span></div><div><b>6–8 cm*</b><small>Small collectible cars</small></div></li></ul><p class="ab-note">* Approximate length. Bars show relative size.</p><h3 class="ab-h rv">What makes a model collectible</h3><ul class="ab-crit"><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Rarity</h4><p>Limited production quantities or discontinued models.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Authenticity</h4><p>Officially licensed replicas.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Craftsmanship</h4><p>Quality of paint, interior and exterior detailing.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Scale accuracy</h4><p>How faithfully the miniature represents the original vehicle.</p></li><li class="rv" tabindex="0" onclick="this.classList.toggle('open')"><h4>Condition</h4><p>Packaging, paintwork and overall preservation.</p></li></ul></div><div class="ab-care"><div><h3 class="ab-h rv">Looking after your collection</h3><ul><li class="rv">Keep models away from direct sunlight.</li><li class="rv">Use a soft microfiber cloth for dusting.</li><li class="rv">Avoid touching delicate exterior details unnecessarily.</li><li class="rv">Store original packaging safely.</li><li class="rv">Keep models in a dry environment.</li><li class="rv">Use enclosed display cabinets to reduce dust accumulation.</li></ul></div></div><div class="ab-about"><div class="ab-about-in"><h3>About Us</h3><p>Driven by a passion for automotive excellence, we bring together an exclusive world of miniature masterpieces inspired by the most iconic machines ever created. From timeless classics and legendary supercars to precision-crafted racing models, each piece represents a celebration of design, engineering, and craftsmanship. We believe collecting is more than an interest; it is an appreciation for the details, stories, and heritage behind every automobile. Our vision is to create a destination where enthusiasts and collectors can discover exceptional models, find rare favourites, and build collections that reflect their passion. Because true automotive excellence is never defined by size, but by the impression it leaves.</p></div></div><div class="sp" id="hang-stage" aria-label="Interactive hanging 3D model car"><div class="sp-sh"></div><canvas class="sp-car" id="hang-car"></canvas></div></section>`;
       const introP = document.querySelector('.ab-intro > p');
       if (introP && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         introP.innerHTML = introP.textContent.trim().split(/\s+/).map(w => `<span class="ab-w">${esc(w)}</span>`).join(' ');
         const words = [...introP.querySelectorAll('.ab-w')];
+        let prevN = -1, rafW = 0;
         const syncWords = () => {
+          rafW = 0;
+          if (!document.body.contains(introP)) { window.removeEventListener('scroll', onWordScroll); return; }
           const r = introP.getBoundingClientRect(), vh = window.innerHeight || 800;
           const p = Math.max(0, Math.min(1, (vh * 0.84 - r.top) / (vh * 0.42 + r.height)));
           const n = Math.round(p * words.length);
-          words.forEach((w, i) => w.classList.toggle('on', i < n));
+          if (n !== prevN) { prevN = n; words.forEach((w, i) => w.classList.toggle('on', i < n)); }
         };
-        window.addEventListener('scroll', syncWords, { passive: true });
+        const onWordScroll = () => { if (!rafW) rafW = requestAnimationFrame(syncWords); };
+        window.addEventListener('scroll', onWordScroll, { passive: true });
         syncWords();
+      }
+      const critItems = [...document.querySelectorAll('.ab-crit li')];
+      if (critItems.length && (window.matchMedia('(hover: none)').matches || window.innerWidth <= 900)) {
+        let rafC = 0;
+        const syncCrit = () => {
+          rafC = 0;
+          if (!document.body.contains(critItems[0])) { window.removeEventListener('scroll', onCritScroll); return; }
+          const vh = window.innerHeight || 800;
+          critItems.forEach(li => {
+            const r = li.getBoundingClientRect(), c = r.top + r.height * 0.5;
+            li.classList.toggle('open', c >= vh * 0.34 && c <= vh * 0.68);
+          });
+        };
+        const onCritScroll = () => { if (!rafC) rafC = requestAnimationFrame(syncCrit); };
+        window.addEventListener('scroll', onCritScroll, { passive: true });
+        syncCrit();
+      }
+      const aboutP = document.querySelector('.ab-about p');
+      if (aboutP && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const ws = aboutP.textContent.trim().split(/\s+/);
+        aboutP.innerHTML = ws.map((w, i) => i === 0 ? `<span class="ab-sw"><span class="ab-d">${esc(w[0])}</span>${esc(w.slice(1))}</span>` : `<span class="ab-sw">${esc(w)}</span>`).join(' ');
+        const aWords = [...aboutP.querySelectorAll('.ab-sw')];
+        let prevA = -1, rafA = 0;
+        const syncAbout = () => {
+          rafA = 0;
+          if (!document.body.contains(aboutP)) { window.removeEventListener('scroll', onAboutScroll); return; }
+          const r = aboutP.getBoundingClientRect(), vh = window.innerHeight || 800;
+          const p = Math.max(0, Math.min(1, (vh * 0.88 - r.top) / (vh * 0.45 + r.height)));
+          const n = Math.round(p * aWords.length);
+          if (n !== prevA) { prevA = n; aWords.forEach((w, i) => w.classList.toggle('on', i < n)); }
+        };
+        const onAboutScroll = () => { if (!rafA) rafA = requestAnimationFrame(syncAbout); };
+        window.addEventListener('scroll', onAboutScroll, { passive: true });
+        syncAbout();
+      }
+      const scaleBars = [...document.querySelectorAll('.ab-bar span')];
+      if (scaleBars.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let rafB = 0;
+        const syncBars = () => {
+          rafB = 0;
+          if (!document.body.contains(scaleBars[0])) { window.removeEventListener('scroll', onBarScroll); return; }
+          const vh = window.innerHeight || 800;
+          scaleBars.forEach(b => {
+            const target = parseFloat(b.dataset.w || '1');
+            const r = b.parentElement.getBoundingClientRect();
+            const p = Math.max(0, Math.min(1, (vh * 0.9 - r.top) / (vh * 0.42)));
+            b.style.transform = `scaleX(${(target * p).toFixed(4)})`;
+          });
+        };
+        const onBarScroll = () => { if (!rafB) rafB = requestAnimationFrame(syncBars); };
+        window.addEventListener('scroll', onBarScroll, { passive: true });
+        syncBars();
       }
       if (window.gsap && window.ScrollTrigger) {
         window.ScrollTrigger.getAll().forEach(t => t.kill());
@@ -801,7 +861,6 @@ function client() {
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           window.gsap.set('.rv', { opacity: 0 });
           window.ScrollTrigger.batch('.rv', { start: 'top 92%', once: true, onEnter: e => window.gsap.fromTo(e, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.75, stagger: 0.08, ease: 'power2.out' }) });
-          document.querySelectorAll('.ab-bar span').forEach(b => { window.gsap.from(b, { scaleX: 0, duration: 1.0, ease: 'power3.out', scrollTrigger: { trigger: b, start: 'top 96%', once: true } }); });
         }
       }
       const sl = document.getElementById('ps-slider'), tr = document.getElementById('ps-track'), dots = [...document.querySelectorAll('#ps-dots .ps-dot')], slidesEls = [...document.querySelectorAll('#ps-track .ps-slide')];
@@ -860,7 +919,7 @@ function client() {
             if (hInit) return; hInit = true;
             try {
               hRend = new THREE.WebGLRenderer({ canvas: hc, antialias: true, alpha: true, powerPreference: 'high-performance' });
-              hRend.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+              hRend.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 2));
             hRend.setClearColor(0x000000, 0);
             hRend.outputEncoding = THREE.sRGBEncoding;
             hRend.toneMapping = THREE.ACESFilmicToneMapping;
@@ -894,11 +953,12 @@ function client() {
             const ringTilt = new THREE.Group(); ringTilt.position.set(0, -0.02, 0); ringTilt.rotation.set(0.20, 0, 0.16);
             ringTilt.add(hRing); hScene.add(ringTilt);
             const buildRingLabel = () => {
-              const c = document.createElement('canvas'); c.width = 4096; c.height = Math.round(4096 * 0.26 / (2 * Math.PI * 1.62));
+              const cw = window.innerWidth < 900 ? 2048 : 4096, step = cw / 8;
+              const c = document.createElement('canvas'); c.width = cw; c.height = Math.round(cw * 0.26 / (2 * Math.PI * 1.62));
               const x = c.getContext('2d');
               x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
               x.font = `800 ${Math.round(c.height * 0.85)}px 'Barlow Condensed', sans-serif`;
-              for (let i = 0; i < 8; i++) { x.fillText('PITSTOP', 512 * i + 256, c.height / 2); x.fillText('•', 512 * i, c.height / 2); }
+              for (let i = 0; i < 8; i++) { x.fillText('PITSTOP', step * i + step / 2, c.height / 2); x.fillText('•', step * i, c.height / 2); }
               const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
               hRingMat = new THREE.MeshBasicMaterial({ map: t, color: 0x141112, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05 });
               hRing.material = hRingMat; hRing.visible = true; needH = true;
@@ -968,7 +1028,7 @@ function client() {
                 hRopes.push({ anchor, rope });
               }
               carTilt.rotation.x = 15 * Math.PI / 180; // Nose down (+Z pitches down)
-              hPivot.position.set(0, 0.08, 0);
+              hPivot.position.set(0, -0.04, 0);
               hPivot.rotation.y = Math.PI * 0.28; // Front-right 3/4 view
               fitHang(); hPivot.updateMatrixWorld(true); updateRopes(); needH = true; hRend.render(hScene, hCam);
             }).catch(() => {});
@@ -980,12 +1040,13 @@ function client() {
           if (hLazy) hLazy.observe(st); else initHang3d();
         }
         const syncToneEl = document.querySelector('.ab-hero-svg .r');
+        let lastToneH = 0;
         (function f(now) {
           if (!document.getElementById('hang-stage')) { if (io) io.disconnect(); if (hRend) hRend.dispose(); return; }
           if (vis && !document.hidden) {
             if (hRing && hRingMat) {
               hRing.rotation.y = (now / 1000) * 0.35;
-              if (syncToneEl) { const fc = getComputedStyle(syncToneEl).fill; if (fc) { hRingMat.color.setStyle(fc); if (hRing._l2) hRing._l2.color.setStyle(fc); if (hRing._l3) hRing._l3.color.setStyle(fc); } }
+              if (syncToneEl && now - lastToneH >= 120) { lastToneH = now; const fc = getComputedStyle(syncToneEl).fill; if (fc) { hRingMat.color.setStyle(fc); if (hRing._l2) hRing._l2.color.setStyle(fc); if (hRing._l3) hRing._l3.color.setStyle(fc); } }
               needH = true;
             }
             const moving = Math.abs(tx - cx) > 0.015 || Math.abs(ty - cy) > 0.015 || Math.abs(az) > 0.015 || Math.abs(ax) > 0.015 || Math.abs(vz) > 0.005 || Math.abs(vx) > 0.005;
@@ -1031,11 +1092,27 @@ function client() {
       const w = user && user.wishlist.map(String).includes(id);
       const avg = revs.length ? (revs.reduce((a, r) => a + r.rating, 0) / revs.length).toFixed(1) : null;
       const specs = [p.sku && 'SKU ' + p.sku, p.material, p.ageRating && 'Age ' + p.ageRating].filter(Boolean).join(' · ');
-      app.innerHTML = `<section class="bokeh-wrap full" id="bokeh-prod"><canvas class="bokeh-canvas" id="bokeh-pc"></canvas><div class="bokeh-grid"></div><div class="bokeh-vig"></div><div class="bokeh-inner"><p style="margin:0 0 20px"><a class="btn o" href="#/shop" onclick="if(history.length>1){history.back();return false}" style="padding:8px 16px;font-size:13px">← Back</a></p><div class="pd"><div class="img" style="aspect-ratio:1">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span style="color:' + esc(p.color || '#999') + '">●</span>'}</div><div><p class="muted">${esc(p.category)}${p.limited ? ' · <span class="tag">Limited edition</span>' : ''}</p><h1 style="font-size:44px">${esc(p.name)}</h1><p>${esc(p.brand)} · Scale ${esc(p.scale)}${avg ? ` · ★ ${avg} (${revs.length})` : ''}</p>${specs ? `<p class="muted">${esc(specs)}</p>` : ''}<h2 style="margin:0 0 6px">${inr(p.price)}</h2><p class="muted">${stock(p)}</p><p>${esc(p.description)}</p><p class="muted" style="font-size:12px">Note: Images are only for representation purposes and are not real; colours are subject to change.</p><div class="row" style="border:0;padding:0"><input class="q" id="qt" type="number" min="1" max="10" value="1"><button class="btn" ${p.stock < 1 ? 'disabled' : ''} onclick="A.add('${id}',+qt.value);location.hash='#/cart'">Add to cart</button><button class="btn o" onclick="A.wish('${id}')">${w ? '♥ Saved' : '♡ Wishlist'}</button></div><p class="muted">Free shipping over ₹2,999, otherwise ₹99. 7-day returns on unopened boxes.</p></div></div><h2>Reviews (${revs.length})</h2>${revs.map(r => `<div class="row"><div><b>${esc(r.name)}</b> ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}${r.verified ? ' <span class="tag">Verified</span>' : ''}<br><span class="muted">${esc(r.comment)}</span></div><span class="muted">${new Date(r.createdAt).toLocaleDateString('en-IN')}</span></div>`).join('') || '<p class="muted">No reviews yet.</p>'}<div id="rv-box"></div></div></section>`;
+      const myRev = user && revs.find(r => String(r.user) === String(user.id));
+      const myStars = myRev ? myRev.rating : 0;
+      app.innerHTML = `<section class="bokeh-wrap full" id="bokeh-prod"><canvas class="bokeh-canvas" id="bokeh-pc"></canvas><div class="bokeh-grid"></div><div class="bokeh-vig"></div><div class="bokeh-inner"><p style="margin:0 0 20px"><a class="btn o" href="#/shop" onclick="if(history.length>1){history.back();return false}" style="padding:8px 16px;font-size:13px">← Back</a></p><div class="pd"><div class="img" style="aspect-ratio:1">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span style="color:' + esc(p.color || '#999') + '">●</span>'}</div><div><p class="muted">${esc(p.category)}${p.limited ? ' · <span class="tag">Limited edition</span>' : ''}</p><h1 style="font-size:44px">${esc(p.name)}</h1><p>${esc(p.brand)} · Scale ${esc(p.scale)}${avg ? ` · ★ ${avg} (${revs.length})` : ''}</p>${specs ? `<p class="muted">${esc(specs)}</p>` : ''}<h2 style="margin:0 0 6px">${inr(p.price)}</h2><p class="muted">${stock(p)}</p><p>${esc(p.description)}</p><p class="muted" style="font-size:12px">Note: Images are only for representation purposes and are not real; colours are subject to change.</p><div class="row" style="border:0;padding:0"><input class="q" id="qt" type="number" min="1" max="10" value="1"><button class="btn" ${p.stock < 1 ? 'disabled' : ''} onclick="A.add('${id}',+qt.value);location.hash='#/cart'">Add to cart</button><button class="btn o" onclick="A.wish('${id}')">${w ? '♥ Saved' : '♡ Wishlist'}</button></div><p class="muted">Free shipping over ₹2,999, otherwise live Shiprocket rate at checkout. 7-day returns on unopened boxes.</p></div></div><h2>Rating ${avg ? `· ★ ${avg} (${revs.length})` : ''}</h2><div id="rv-box"></div></div></section>`;
       bokeh('bokeh-prod', 'bokeh-pc', true);
       if (user) {
-        document.getElementById('rv-box').innerHTML = `<form id="rvf"><label>Rating<select name="rating"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select></label>${inp('comment', 'Your review', 'text', '', 'required')}<p class="err" id="err"></p><button class="btn">Post review</button></form>`;
-        document.getElementById('rvf').onsubmit = async e => { e.preventDefault(); try { await api('/products/' + id + '/reviews', 'POST', Object.fromEntries(new FormData(e.target))); route(); } catch (x) { document.getElementById('err').textContent = x.message; } };
+        const box = document.getElementById('rv-box');
+        box.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" id="rv-stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="Rate ${n} star${n > 1 ? 's' : ''}" style="border:0;background:none;cursor:pointer;font-size:32px;line-height:1;padding:2px 4px;color:${n <= myStars ? '#e10600' : '#ccc'};transition:transform .12s,color .12s">★</button>`).join('')}<span id="rv-msg" class="muted" style="margin-left:8px;font-size:13px">${myStars ? 'Your rating: ' + myStars + ' ★' : 'Tap a star to rate'}</span></div>`;
+        const btns = [...box.querySelectorAll('[data-star]')];
+        const paint = v => btns.forEach(b => { b.style.color = +b.dataset.star <= v ? '#e10600' : '#ccc'; });
+        btns.forEach(b => {
+          b.onmouseenter = () => paint(+b.dataset.star);
+          b.onmouseleave = () => paint(myStars);
+          b.onclick = async () => {
+            const rating = +b.dataset.star;
+            document.getElementById('rv-msg').textContent = 'Saving…';
+            try { await api('/products/' + id + '/reviews', 'POST', { rating }); route(); }
+            catch (x) { document.getElementById('rv-msg').textContent = x.message; }
+          };
+        });
+      } else {
+        document.getElementById('rv-box').innerHTML = `<p class="muted" style="margin:0"><a href="#/login" style="color:#111;text-decoration:underline">Sign in</a> to rate this car.</p>`;
       }
     },
     cart: async () => { A.accSec = 'cart'; return user ? views.account() : (location.hash = '#/login'); },
@@ -1812,7 +1889,7 @@ function client() {
     try {
       const low = isLowEnd();
       const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 2));
       renderer.setClearColor(0x000000, 0);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1929,7 +2006,7 @@ function client() {
           } else if ('DeviceOrientationEvent' in window) {
             startTilt();
           }
-          let spin = -0.85, prevT = performance.now();
+          let spin = -0.85, prevT = performance.now(), lastToneHero = 0;
           (function loop(now) {
             const dt = Math.min(0.05, Math.max(0, (now - prevT) / 1000));
             prevT = now;
@@ -1937,11 +2014,14 @@ function client() {
               if (!reduce && pivot) {
                 if (!low || needDraw || now - lastHero >= 32) {
                   lastHero = now;
-                  const cs = getComputedStyle(sp);
-                  const inkC = cs.getPropertyValue('--ink').trim();
-                  const wallC = cs.getPropertyValue('--wall').trim();
-                  if (inkC) { rim.color.setStyle(inkC); k2.color.setStyle(inkC); }
-                  if (wallC) hemi.color.setStyle(wallC);
+                  if (now - lastToneHero >= 100) {
+                    lastToneHero = now;
+                    const cs = getComputedStyle(sp);
+                    const inkC = cs.getPropertyValue('--ink').trim();
+                    const wallC = cs.getPropertyValue('--wall').trim();
+                    if (inkC) { rim.color.setStyle(inkC); k2.color.setStyle(inkC); }
+                    if (wallC) hemi.color.setStyle(wallC);
+                  }
                   mx += (tx - mx) * 0.08; my += (ty - my) * 0.08;
                   spin = (spin + dt * 0.42) % (Math.PI * 2);
                   pivot.rotation.y = spin;
