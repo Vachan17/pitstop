@@ -491,7 +491,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:
 .pg .sk{background:linear-gradient(90deg,#eee 25%,#e2e2e2 50%,#eee 75%);background-size:200% 100%}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .sk-line{height:14px;margin-bottom:10px}.sk-line.lg{height:34px;width:min(280px,65%);margin-bottom:20px}.sk-line.sm{width:55%}.sk-line.md{width:82%}
-.sk-card{border:1px solid #222;border-radius:12px;padding:12px}
+.sk-card{border:1px solid rgba(0,0,0,.12);border-radius:8px;padding:14px;background:#fff}
 .sk-img{aspect-ratio:4/3;border-radius:8px;margin-bottom:12px}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}
 @media(max-width:460px){.hm-feat-grid{grid-template-columns:1fr}}
@@ -2123,12 +2123,25 @@ function client() {
     google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 280 });
   }
   let heroInit = false;
+  const skeletonFor = v => {
+    if (!v || v === 'home' || v === 'info' || v === 'login' || v === 'register') return '';
+    if (v === 'shop' || v === 'rare') {
+      return `<section class="bokeh-wrap full"><div class="bokeh-inner pg"><div class="sk sk-line lg" style="margin-bottom:18px"></div><div style="display:flex;gap:10px;max-width:420px;margin-bottom:20px"><div class="sk" style="height:42px;flex:1"></div><div class="sk" style="height:42px;width:64px"></div></div><div class="pg-tabs">${[68, 102, 106, 108, 108, 128, 134, 104, 136].map(w => `<div class="sk" style="height:34px;width:${w}px"></div>`).join('')}</div><div class="pg-grid">${Array(8).fill('<div class="pg-card" style="pointer-events:none"><div class="sk" style="aspect-ratio:1;margin-bottom:12px"></div><div class="sk sk-line md"></div><div class="sk sk-line sm"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><div class="sk" style="height:20px;width:64px"></div><div class="sk" style="height:32px;width:96px"></div></div></div>').join('')}</div></div></section>`;
+    }
+    if (v === 'p') {
+      return `<section class="bokeh-wrap full"><div class="bokeh-inner"><div class="sk" style="width:36px;height:28px;margin-bottom:20px"></div><div class="pd"><div class="sk" style="aspect-ratio:1;border-radius:6px"></div><div><div class="sk sk-line sm" style="width:32%"></div><div class="sk sk-line lg" style="width:85%;height:42px"></div><div class="sk sk-line sm" style="width:45%;margin-bottom:20px"></div><div class="sk sk-line lg" style="width:120px;height:30px"></div><div class="sk sk-line md"></div><div class="sk sk-line sm" style="margin-bottom:24px"></div><div style="display:flex;gap:12px"><div class="sk" style="height:42px;width:80px"></div><div class="sk" style="height:42px;width:140px"></div><div class="sk" style="height:42px;width:120px"></div></div></div></div></div></section>`;
+    }
+    if (v === 'account' || v === 'admin') {
+      return `<div style="padding:24px 0"><div class="sk sk-line lg" style="margin-bottom:20px"></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px">${Array(4).fill('<div class="sk" style="height:74px;border-radius:10px"></div>').join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">${[96, 88, 92, 96, 96].map(w => `<div class="sk" style="height:36px;width:${w}px;border-radius:8px"></div>`).join('')}</div>${Array(4).fill('<div class="sk" style="height:68px;border-radius:10px;margin-bottom:10px"></div>').join('')}</div>`;
+    }
+    return `<div style="padding:24px 0"><div class="sk sk-line lg" style="margin-bottom:20px"></div>${Array(3).fill('<div class="sk" style="height:82px;border-radius:10px;margin-bottom:12px"></div>').join('')}</div>`;
+  };
   async function route() {
     const h = location.hash.slice(1) || '/', [path, qs] = h.split('?'), [, v = '', arg] = path.split('/'), q = new URLSearchParams(qs || '').get('q');
     const sp = document.getElementById('space');
     const showHero = v === '' || v === 'home';
     if (sp) { sp.style.display = showHero ? 'block' : 'none'; if (!showHero) sp.classList.remove('wait'); else { if (!heroInit) { heroInit = true; initHero(); } window.dispatchEvent(new Event('resize')); } }
-    try { app.innerHTML = `<div class="sk sk-line lg"></div><div class="sk sk-line md"></div><div class="sk sk-line sm" style="margin-bottom:28px"></div><div class="grid">${[0, 1, 2, 3].map(() => '<div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line md"></div><div class="sk sk-line sm"></div></div>').join('')}</div>`; const a = arg && decodeURIComponent(arg); if (v === 'shop') await views.shop(a, q); else if (v === 'rare') await views.shop('Limited Editions'); else if (v === 'info') await views.info(a); else await (views[v === '' ? 'home' : v] || views.home)(a); } catch (e) { app.innerHTML = '<h1>Oops</h1><p class="err">' + esc(e.message) + '</p>'; }
+    try { const sk = skeletonFor(v); if (sk) app.innerHTML = sk; const a = arg && decodeURIComponent(arg); if (v === 'shop') await views.shop(a, q); else if (v === 'rare') await views.shop('Limited Editions'); else if (v === 'info') await views.info(a); else await (views[v === '' ? 'home' : v] || views.home)(a); } catch (e) { app.innerHTML = '<h1>Oops</h1><p class="err">' + esc(e.message) + '</p>'; }
     window.scrollTo(0, 0);
   }
   async function boot() { if (localStorage.tok) try { user = await api('/me'); } catch { delete localStorage.tok; user = null; } const cartNav = '<a href="#/cart" class="nav-ico" aria-label="Cart" title="Cart"><img src="/img/icon-cart.png" alt="Cart"><span class="nav-cc" id="cc">0</span></a>'; const userPop = user ? `<div class="nav-user"><a href="#/account" class="nav-ico" aria-label="Account"><img src="/img/icon-user.png" alt="Account"></a><div class="nav-pop"><b>${esc(user.name || 'Account')}</b><span>${esc(user.email)}</span>${user.address && user.address.phone ? `<span>${esc(user.address.phone)}</span>` : ''}</div></div>` : '<a href="#/login" class="nav-ico" aria-label="Log in" title="Log in"><img src="/img/icon-user.png" alt="Log in"></a>'; document.getElementById('who').innerHTML = (user && user.role === 'admin' ? '<a href="#/admin">Admin</a>' : '') + userPop + cartNav; save(); route(); }
