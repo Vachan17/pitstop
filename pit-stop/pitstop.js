@@ -21,7 +21,9 @@ function connectDb() {
   if (!E.JWT_SECRET || !E.MONGO_URI) throw new Error('Set MONGO_URI and JWT_SECRET');
   if (!dbReady) {
     dbReady = mongoose.connect(E.MONGO_URI).then(async () => {
-      if (!(await Product.countDocuments())) {
+      const hasOldSeed = await Product.exists({ $or: [{ image: /^\/img\// }, { name: 'Lamborghini Aventador SVJ' }] });
+      if (!(await Product.countDocuments()) || hasOldSeed) {
+        if (hasOldSeed) await Product.deleteMany({ $or: [{ image: /^\/img\// }, { name: 'Lamborghini Aventador SVJ' }] });
         const P = (name, brand, category, scale, price, originalPrice, stock, color, limited, image) => ({ name, brand, category, scale, price, originalPrice, stock, color, limited: !!limited, image, description: name + ' by ' + brand + ': detailed die-cast replica with rubber tyres.' });
         const C = (name, brand, category, scale, price, originalPrice, stock, color, limited, file) => P(name, brand, category, scale, price, originalPrice, stock, color, limited, '/car-catalogue/' + encodeURIComponent(file));
         await Product.insertMany([
