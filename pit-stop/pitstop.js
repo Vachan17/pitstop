@@ -23,7 +23,21 @@ function connectDb() {
     dbReady = mongoose.connect(E.MONGO_URI).then(async () => {
       if (!(await Product.countDocuments())) {
         const P = (name, brand, category, scale, price, stock, color, limited, image) => ({ name, brand, category, scale, price, stock, color, limited: !!limited, image, description: name + ' by ' + brand + ': detailed die-cast replica with rubber tyres.' });
-        await Product.insertMany([P('Lamborghini Aventador SVJ', 'Maisto', 'Supercars', '1:18', 6499, 12, '#7aa800'), P('Ferrari SF90 Stradale', 'Bburago', 'Supercars', '1:24', 3299, 20, '#d32f2f', 0, '/img/ferrari-sf90.png'), P('Porsche 911 Carrera RS', 'Minichamps', 'Classic Cars', '1:43', 2799, 15, '#999999', 0, '/img/porsche-911.png'), P('Jaguar E-Type', 'Corgi', 'Classic Cars', '1:43', 2499, 9, '#0b6e4f', 0, '/img/jaguar%20e%20type.jpeg'), P('Nissan Skyline GT-R R34', 'Tomica', 'JDM Legends', '1:64', 799, 40, '#2d6bff', 0, '/img/skyline-r34.png'), P('Toyota Supra MK4', 'Hot Wheels', 'JDM Legends', '1:64', 599, 50, '#ff8a00', 0, '/img/White%20Toyota%20Supra%20MK4%20Studio%20Spotlight.png'), P('Ford Mustang Boss 429', 'Greenlight', 'Muscle Cars', '1:24', 2199, 14, '#c9a800', 0, '/img/ford%20mustang%20boss.jpeg'), P('Dodge Charger R/T', 'Auto World', 'Muscle Cars', '1:24', 2399, 10, '#111111', 0, '/img/Glossy%20Black%20Dodge%20Charger%20R_T%20in%20Studio%20Lighting.png'), P('McLaren MP4/4', 'Minichamps', 'Formula Racing', '1:43', 4299, 8, '#bbbbbb', 0, '/img/mclaren%20%20mp4-4.jpeg'), P('Mercedes-AMG Petronas F1', 'Bburago', 'Formula Racing', '1:43', 3499, 10, '#00a19b', 1, '/img/Mercedes-AMG%20Petronas%20F1%20Model%20Car.png'), P('Land Rover Defender 90', 'Welly', 'Off-Road Machines', '1:24', 1899, 18, '#7a8450', 0, '/img/defender%2090.jpeg'), P('Gold Chase Skyline', 'Hot Wheels', 'Limited Editions', '1:64', 3999, 3, '#d4a800', 1, '/img/gold%20chase%20skyline.jpeg')]);
+        const C = (name, brand, category, scale, price, stock, color, limited, file) => P(name, brand, category, scale, price, stock, color, limited, '/car-catalogue/' + encodeURIComponent(file));
+        await Product.insertMany([
+          C('Toyota Sprinter Trueno (AE86) TRD', 'Pit Stop Diecast', 'JDM Legends', '1:64', 899, 15, '#e65100', 0, 'file_0000000026d89211b1967fbe6a934ec3.png'),
+          C('Toyota Sprinter Trueno (AE86) Yellow', 'Pit Stop Diecast', 'JDM Legends', '1:64', 899, 15, '#f9a825', 0, 'Toyota Sprinter Trueno AE86 Diecast Display.png'),
+          C('2018 Ford Mustang GT #54', 'Ford Performance', 'Muscle Cars', '1:64', 999, 12, '#1565c0', 0, 'file_00000000376c9243a172af152064b5f5.png'),
+          C('BMW M4 GT3 #1 Motorsport', 'BMW Motorsport', 'Supercars', '1:64', 1199, 12, '#111111', 0, 'WhatsApp Image 2026-12-27 at 18.03.25.jpeg'),
+          C('BMW M4 GT3 Sport Mode', 'BMW Motorsport', 'Supercars', '1:64', 1199, 10, '#9e9e9e', 0, 'WhatsApp Image 2026-12-27 at 18.03.26.jpeg'),
+          C('2017 Ford GT Gulf Edition', 'Gulf Racing', 'Limited Editions', '1:64', 1299, 8, '#4fc3f7', 1, 'WhatsApp Image 2026-12-27 at 18.03.28.jpeg'),
+          C('BMW M4 GT3 Gulf Edition', 'Gulf Racing', 'Limited Editions', '1:64', 1299, 8, '#4fc3f7', 1, 'WhatsApp Image 2026-12-27 at 18.03.29.jpeg'),
+          C('2018 Ford Mustang GT Gulf', 'Gulf Racing', 'Muscle Cars', '1:64', 1199, 10, '#4fc3f7', 1, 'WhatsApp Image 2026-12-27 at 18.03.50.jpeg'),
+          C('BMW X5M Driving Experience', 'BMW M', 'Off-Road Machines', '1:64', 1099, 14, '#e0e0e0', 0, 'WhatsApp Image 2026-12-27 at 18.03.51.jpeg'),
+          C('Volkswagen Amarok #15', 'Volkswagen', 'Off-Road Machines', '1:64', 999, 14, '#76ff03', 0, 'WhatsApp Image 2026-12-27 at 18.03.52.jpeg'),
+          C('Nissan GT-R (R35) 50th Anniversary Gulf', 'Gulf Racing', 'JDM Legends', '1:64', 1399, 6, '#4fc3f7', 1, 'WhatsApp Image 2026-12-27 at 18.03.53.jpeg'),
+          C('Porsche 911 GT2 RS Gulf Edition', 'Gulf Racing', 'Supercars', '1:64', 1399, 6, '#4fc3f7', 1, 'WhatsApp Image 2026-12-27 at 18.03.54.jpeg')
+        ]);
         await Coupon.updateOne({ code: 'PITSTOP10' }, { percent: 10, active: true }, { upsert: true });
       }
       const em = (E.ADMIN_EMAIL || '').toLowerCase();
