@@ -1,8 +1,8 @@
-/* PIT STOP — minimalist die-cast store. Single file: Express API + MongoDB + Cashfree + storefront + admin.
-   Setup:  npm i express mongoose bcryptjs jsonwebtoken
-   Env:    MONGO_URI JWT_SECRET CASHFREE_APP_ID CASHFREE_SECRET_KEY ADMIN_EMAIL ADMIN_PASSWORD (PORT, CASHFREE_ENV optional)
+/* PIT STOP — minimalist die-cast store. Single file: Express API + MongoDB + Razorpay + storefront + admin.
+   Setup:  npm i express mongoose bcryptjs jsonwebtoken razorpay
+   Env:    MONGO_URI JWT_SECRET RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET ADMIN_EMAIL ADMIN_PASSWORD (PORT optional)
    Run:    node pitstop.js   -> http://localhost:3000   (first start seeds products, coupon PITSTOP10 and the admin) */
-const express = require('express'), mongoose = require('mongoose'), bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken'), crypto = require('crypto'), fs = require('fs'), path = require('path');
+const express = require('express'), mongoose = require('mongoose'), bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken'), crypto = require('crypto'), fs = require('fs'), path = require('path'), Razorpay = require('razorpay');
 const E = process.env, { Schema } = mongoose, ref = n => ({ type: Schema.Types.ObjectId, ref: n });
 const User = mongoose.model('User', new Schema({ name: String, email: { type: String, unique: true, lowercase: true }, phone: String, password: String, role: { type: String, default: 'user' }, address: Object, wishlist: [ref('Product')], resetHash: String, resetExp: Date }, { timestamps: true }));
 const Product = mongoose.model('Product', new Schema({ name: String, brand: String, category: String, scale: String, sku: String, material: String, ageRating: String, price: Number, originalPrice: Number, stock: Number, limited: Boolean, isActive: { type: Boolean, default: true }, color: String, image: String, images: [String], description: String }, { timestamps: true }));
@@ -60,16 +60,9 @@ const sign = u => jwt.sign({ id: u._id, role: u.role }, E.JWT_SECRET, { expiresI
 const auth = (q, s, n) => { try { q.u = jwt.verify((q.headers.authorization || '').slice(7), E.JWT_SECRET); n(); } catch { s.status(401).json({ error: 'Please log in' }); } };
 const adm = [auth, (q, s, n) => q.u.role === 'admin' ? n() : s.status(403).json({ error: 'Admins only' })];
 const pub = u => ({ id: u._id, name: u.name, email: u.email, role: u.role, address: u.address, wishlist: u.wishlist });
-const cfMode = () => (E.CASHFREE_ENV === 'production' || (E.CASHFREE_ENV !== 'sandbox' && E.CASHFREE_APP_ID && !/^TEST/i.test(E.CASHFREE_APP_ID) && !/_test_/i.test(E.CASHFREE_SECRET_KEY || ''))) ? 'production' : 'sandbox';
-const cfReq = async (path, method = 'GET', body) => {
-  const r = await fetch((cfMode() === 'production' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg') + path, {
-    method,
-    headers: { 'Content-Type': 'application/json', 'x-api-version': '2023-08-01', 'x-client-id': E.CASHFREE_APP_ID, 'x-client-secret': E.CASHFREE_SECRET_KEY },
-    ...(body ? { body: JSON.stringify(body) } : {})
-  });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw bad(d.message || 'Cashfree request failed', r.status >= 400 && r.status < 500 ? 400 : 502);
-  return d;
+const rzpClient = () => {
+  if (!E.RAZORPAY_KEY_ID || !E.RAZORPAY_KEY_SECRET) throw bad('Payment gateway not configured', 503);
+  return new Razorpay({ key_id: E.RAZORPAY_KEY_ID, key_secret: E.RAZORPAY_KEY_SECRET });
 };
 let srTok = { token: '', exp: 0 };
 const srToken = async (force) => {
@@ -236,37 +229,34 @@ app.post('/api/orders', auth, w(async (q, s) => {
   const deliveryMethod = dm === 'pickup' ? 'pickup' : 'delivery';
   if (!a.name || !/^[6-9]\d{9}$/.test(a.phone || '')) throw bad('Enter a valid name and 10-digit mobile');
   if (deliveryMethod === 'delivery' && (!a.line1 || !a.city || !a.state || !/^[1-9]\d{5}$/.test(a.pincode || ''))) throw bad('Enter a valid address and 6-digit PIN code');
-  if (!E.CASHFREE_APP_ID || !E.CASHFREE_SECRET_KEY) throw bad('Payment gateway not configured', 503);
-  const [p, u] = await Promise.all([price(items, code, a.pincode, deliveryMethod), User.findById(q.u.id)]);
+  const rzp = rzpClient();
+  const p = await price(items, code, a.pincode, deliveryMethod);
+  const amountPaise = Math.round(p.total * 100);
+  if (amountPaise < 100) throw bad('Minimum order amount is ₹1');
   const oid = new mongoose.Types.ObjectId();
-  const proto = String(q.headers['x-forwarded-proto'] || q.protocol || 'https').split(',')[0].trim();
-  const host = String(q.headers['x-forwarded-host'] || q.get('host') || 'localhost:3000').split(',')[0].trim();
-  const cf = await cfReq('/orders', 'POST', {
-    order_id: String(oid),
-    order_amount: p.total,
-    order_currency: 'INR',
-    customer_details: {
-      customer_id: String(q.u.id),
-      customer_name: String(a.name || (u && u.name) || 'Collector').slice(0, 100),
-      customer_email: (u && u.email) || 'customer@thepitstop.in',
-      customer_phone: String(a.phone)
-    },
-    order_meta: { return_url: `${proto}://${host}/#/order/${oid}?cf_verify=1` }
-  });
+  let rzpOrder;
+  try {
+    rzpOrder = await rzp.orders.create({ amount: amountPaise, currency: 'INR', receipt: String(oid) });
+  } catch (e) {
+    const sc = e && e.statusCode === 401 ? 401 : 500;
+    throw bad((e && e.error && e.error.description) || e.message || 'Razorpay order creation failed', sc);
+  }
   const pickLoc = ['Udupi', 'Mangalore', 'Vittla'].includes(a.pickupLocation) ? a.pickupLocation : 'Udupi';
   const addr = deliveryMethod === 'pickup' ? { name: a.name, phone: a.phone, line1: 'Self Pickup — ' + pickLoc, city: pickLoc, state: 'Karnataka', pincode: a.pincode || '', pickupLocation: pickLoc } : a;
-  const o = await Order.create({ _id: oid, user: q.u.id, items: p.lines, address: addr, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, total: p.total, coupon: p.coupon, deliveryMethod, rzp: cf.order_id });
-  s.json({ orderId: o._id, paymentSessionId: cf.payment_session_id, mode: cfMode() });
+  const o = await Order.create({ _id: oid, user: q.u.id, items: p.lines, address: addr, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, total: p.total, coupon: p.coupon, deliveryMethod, rzp: rzpOrder.id });
+  s.json({ orderId: o._id, rzpOrderId: rzpOrder.id, amount: rzpOrder.amount, currency: rzpOrder.currency, keyId: E.RAZORPAY_KEY_ID });
 }));
 app.post('/api/orders/verify', auth, w(async (q, s) => {
-  if (!E.CASHFREE_APP_ID || !E.CASHFREE_SECRET_KEY) throw bad('Payment gateway not configured', 503);
-  const { orderId } = q.body, o = await Order.findOne({ _id: orderId, user: q.u.id }); if (!o) throw bad('Order not found', 404);
+  if (!E.RAZORPAY_KEY_ID || !E.RAZORPAY_KEY_SECRET) throw bad('Payment gateway not configured', 503);
+  const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = q.body || {};
+  if (!orderId || !razorpay_order_id || !razorpay_payment_id || !razorpay_signature) throw bad('Missing payment verification fields', 400);
+  const o = await Order.findOne({ _id: orderId, user: q.u.id }); if (!o) throw bad('Order not found', 404);
   if (o.paid) return s.json(o);
-  const cf = await cfReq('/orders/' + encodeURIComponent(String(o._id)));
-  if (cf.order_status !== 'PAID') throw bad('Payment not completed (' + (cf.order_status || 'PENDING') + ')');
-  const pays = await cfReq('/orders/' + encodeURIComponent(String(o._id)) + '/payments').catch(() => []);
-  const okPay = Array.isArray(pays) && pays.find(x => x.payment_status === 'SUCCESS');
-  o.paid = true; o.status = 'confirmed'; o.payment = String((okPay && okPay.cf_payment_id) || cf.cf_order_id || ''); await o.save();
+  if (o.rzp !== razorpay_order_id) throw bad('Order mismatch', 400);
+  const expected = crypto.createHmac('sha256', E.RAZORPAY_KEY_SECRET).update(razorpay_order_id + '|' + razorpay_payment_id).digest('hex');
+  const sigBuf = Buffer.from(String(razorpay_signature), 'utf8'), expBuf = Buffer.from(expected, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) throw bad('Invalid payment signature', 400);
+  o.paid = true; o.status = 'confirmed'; o.payment = String(razorpay_payment_id); await o.save();
   for (const i of o.items) await Product.updateOne({ _id: i.product }, { $inc: { stock: -i.qty } });
   if (o.coupon) await Coupon.updateOne({ code: o.coupon }, { $inc: { usedCount: 1 } });
   if (E.SHIPROCKET_API_PASSWORD && o.deliveryMethod !== 'pickup') { try { const u = await User.findById(q.u.id); await srPushOrder(o, u && u.email); } catch (e) { console.error('Shiprocket auto-create:', e.message); } }
@@ -1179,7 +1169,7 @@ function client() {
       if (!cart.length) return (location.hash = '#/cart');
       const a = user.address || {}, t = totals(), net = t.sub - t.d;
       let dm = 'delivery', shipFee = net >= 2999 ? 0 : null, shipNote = net >= 2999 ? 'Free shipping' : 'Enter 6-digit PIN for live Shiprocket rate';
-      app.innerHTML = `<div class="acc-page"><div style="max-width:560px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px"><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--ink)">Checkout</h1><a class="acc-btn sm" href="#/cart">&larr; Back to cart</a></div><div class="acc-card"><h3 style="margin-top:0">Delivery &amp; Payment</h3><form id="ck" style="max-width:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="delivery" checked style="width:auto;margin-top:3px"><span><b>Shiprocket</b><small style="display:block;color:var(--mut);font-size:12px">By PIN code · Free ≥ ₹2,999</small></span></label><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="pickup" style="width:auto;margin-top:3px"><span><b>Self Pickup</b><small style="display:block;color:var(--mut);font-size:12px">Local handover · Free (₹0)</small></span></label></div><div id="ck-pickup" style="display:none;margin-bottom:12px"><label class="f">Pickup location<select class="t" name="pickupLocation" id="ck-ploc"><option value="Udupi">Udupi — 100% Available</option><option value="Mangalore">Mangalore — Contact us for availability</option><option value="Vittla">Vittla — Contact us for availability</option></select></label><div id="ck-pinfo" style="font-size:12.5px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#e6f6ee;color:#14532d"></div></div><label class="f">Full name<input class="t" name="name" type="text" value="${esc(a.name || user.name || '')}" required></label><label class="f">Mobile (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" required pattern="[6-9][0-9]{9}"></label><div id="ck-addr"><label class="f">Address<input class="t" name="line1" type="text" value="${esc(a.line1 || '')}" required></label><div class="acc-grid acc-g2"><label class="f">City<input class="t" name="city" type="text" value="${esc(a.city || '')}" required></label><label class="f">State<input class="t" name="state" type="text" value="${esc(a.state || '')}" required></label></div><label class="f">PIN code<input class="t" name="pincode" id="ck-pin" type="text" value="${esc(a.pincode || '')}" required pattern="[1-9][0-9]{5}" maxlength="6"></label></div><div style="margin:14px 0"><div class="acc-sum"><span>Subtotal (${cart.reduce((s, c) => s + c.qty, 0)})</span><span>${inr(t.sub)}</span></div>${t.d ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(t.d)}</span></div>` : ''}<div class="acc-sum"><span>Shipping</span><span id="ck-ship">${shipFee === 0 ? 'Free' : 'Enter PIN'}</span></div><div class="acc-sum t"><span>Total</span><span id="ck-tot">${inr(net + (shipFee || 0))}</span></div></div><p id="ck-note" style="font-size:12px;color:var(--mut);margin:0 0 14px">${shipNote} &middot; Pay securely via Cashfree</p><button class="acc-btn red" id="ck-paybtn" type="submit" style="width:100%;height:44px">Pay securely ${inr(net + (shipFee || 0))}</button><div id="err" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center"></div></form></div></div></div>`;
+      app.innerHTML = `<div class="acc-page"><div style="max-width:560px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px"><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--ink)">Checkout</h1><a class="acc-btn sm" href="#/cart">&larr; Back to cart</a></div><div class="acc-card"><h3 style="margin-top:0">Delivery &amp; Payment</h3><form id="ck" style="max-width:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="delivery" checked style="width:auto;margin-top:3px"><span><b>Shiprocket</b><small style="display:block;color:var(--mut);font-size:12px">By PIN code · Free ≥ ₹2,999</small></span></label><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="pickup" style="width:auto;margin-top:3px"><span><b>Self Pickup</b><small style="display:block;color:var(--mut);font-size:12px">Local handover · Free (₹0)</small></span></label></div><div id="ck-pickup" style="display:none;margin-bottom:12px"><label class="f">Pickup location<select class="t" name="pickupLocation" id="ck-ploc"><option value="Udupi">Udupi — 100% Available</option><option value="Mangalore">Mangalore — Contact us for availability</option><option value="Vittla">Vittla — Contact us for availability</option></select></label><div id="ck-pinfo" style="font-size:12.5px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#e6f6ee;color:#14532d"></div></div><label class="f">Full name<input class="t" name="name" type="text" value="${esc(a.name || user.name || '')}" required></label><label class="f">Mobile (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" required pattern="[6-9][0-9]{9}"></label><div id="ck-addr"><label class="f">Address<input class="t" name="line1" type="text" value="${esc(a.line1 || '')}" required></label><div class="acc-grid acc-g2"><label class="f">City<input class="t" name="city" type="text" value="${esc(a.city || '')}" required></label><label class="f">State<input class="t" name="state" type="text" value="${esc(a.state || '')}" required></label></div><label class="f">PIN code<input class="t" name="pincode" id="ck-pin" type="text" value="${esc(a.pincode || '')}" required pattern="[1-9][0-9]{5}" maxlength="6"></label></div><div style="margin:14px 0"><div class="acc-sum"><span>Subtotal (${cart.reduce((s, c) => s + c.qty, 0)})</span><span>${inr(t.sub)}</span></div>${t.d ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(t.d)}</span></div>` : ''}<div class="acc-sum"><span>Shipping</span><span id="ck-ship">${shipFee === 0 ? 'Free' : 'Enter PIN'}</span></div><div class="acc-sum t"><span>Total</span><span id="ck-tot">${inr(net + (shipFee || 0))}</span></div></div><p id="ck-note" style="font-size:12px;color:var(--mut);margin:0 0 14px">${shipNote} &middot; Pay securely via Razorpay</p><button class="acc-btn red" id="ck-paybtn" type="submit" style="width:100%;height:44px">Pay securely ${inr(net + (shipFee || 0))}</button><div id="err" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center"></div></form></div></div></div>`;
       const ckForm = document.getElementById('ck'), pinEl = document.getElementById('ck-pin'), addrBox = document.getElementById('ck-addr'), pickBox = document.getElementById('ck-pickup'), pLoc = document.getElementById('ck-ploc'), pInfo = document.getElementById('ck-pinfo');
       const syncPickup = () => {
         const loc = pLoc.value;
@@ -1198,7 +1188,7 @@ function client() {
         document.getElementById('ck-ship').textContent = sTxt;
         document.getElementById('ck-tot').textContent = inr(tot);
         document.getElementById('ck-paybtn').textContent = 'Pay securely ' + inr(tot);
-        document.getElementById('ck-note').textContent = shipNote + ' · Pay securely via Cashfree';
+        document.getElementById('ck-note').textContent = shipNote + ' · Pay securely via Razorpay';
       };
       const fetchRate = async () => {
         if (dm === 'pickup') { shipFee = 0; shipNote = 'Self Pickup / Local Handover (No courier needed)'; return syncShip(); }
@@ -1225,17 +1215,33 @@ function client() {
       fetchRate();
       ckForm.onsubmit = async e => {
         e.preventDefault();
-        const err = document.getElementById('err');
+        const err = document.getElementById('err'), payBtn = document.getElementById('ck-paybtn');
         err.textContent = '';
         const d = Object.fromEntries(new FormData(e.target));
+        payBtn.disabled = true;
         try {
-          if (!window.Cashfree) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load Cashfree')); document.body.appendChild(s); });
+          if (!window.Razorpay) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load Razorpay')); document.body.appendChild(s); });
           const o = await api('/orders', 'POST', { items: cart, code, address: d, deliveryMethod: d.deliveryMethod });
-          const res = await window.Cashfree({ mode: o.mode }).checkout({ paymentSessionId: o.paymentSessionId, redirectTarget: '_modal' });
-          if (res && res.error) throw new Error(res.error.message || 'Payment cancelled');
-          await api('/orders/verify', 'POST', { orderId: o.orderId });
-          cart = []; save(); location.hash = '#/order/' + o.orderId;
-        } catch (x) { err.textContent = x.message; }
+          const rzp = new window.Razorpay({
+            key: o.keyId,
+            amount: o.amount,
+            currency: o.currency,
+            name: 'Pit Stop',
+            description: 'Order #' + String(o.orderId).slice(-6).toUpperCase(),
+            order_id: o.rzpOrderId,
+            prefill: { name: d.name || '', email: (user && user.email) || '', contact: d.phone || '' },
+            theme: { color: '#e10600' },
+            modal: { ondismiss: () => { err.textContent = 'Payment cancelled. You can try again.'; payBtn.disabled = false; } },
+            handler: async res => {
+              try {
+                await api('/orders/verify', 'POST', { orderId: o.orderId, ...res });
+                cart = []; save(); location.hash = '#/order/' + o.orderId;
+              } catch (vx) { err.textContent = vx.message; payBtn.disabled = false; }
+            }
+          });
+          rzp.on('payment.failed', res => { err.textContent = (res.error && res.error.description) || 'Payment failed'; payBtn.disabled = false; });
+          rzp.open();
+        } catch (x) { err.textContent = x.message; payBtn.disabled = false; }
       };
     },
     login: async () => {
@@ -1325,7 +1331,7 @@ function client() {
               <div class="acc-sum"><span>Shipping</span><span id="acc-ship">₹0</span></div>
               <div class="acc-sum t"><span>Total</span><span id="acc-tot">₹0</span></div>
               <a class="acc-btn red" style="width:100%;margin-top:14px" id="acc-co" href="#/checkout">Secure checkout</a>
-              <p style="font-size:12px;color:var(--mut);margin:10px 0 0">Payments are processed and verified securely through Cashfree.</p>
+              <p style="font-size:12px;color:var(--mut);margin:10px 0 0">Payments are processed and verified securely through Razorpay.</p>
             </div>
           </div>
         </section>
@@ -1891,8 +1897,9 @@ function client() {
         return;
       }
       if (pg === 'contact') {
-        app.innerHTML = `<div class="info-article"><h1>Contact Us</h1><p>Have a question about an order, shipping, or a model? Reach out to us using the details below or send us a message directly.</p><p><strong>Brand Name:</strong> Pit Stop<br><strong>Email:</strong> <a href="mailto:pitstop.contacts@gmail.com">pitstop.contacts@gmail.com</a><br><strong>Contact Number:</strong> <a href="tel:+919148485944">+91 91484 85944</a><br><strong>Business Address:</strong> 4 178/2, Nekraje House, Jalsoor, Sullia, Dakshina Kannada, Karnataka - 574239, India<br><strong>Support Hours:</strong> Monday to Saturday, 10:00 AM – 6:00 PM IST</p></div>`;
+        app.innerHTML = `<div class="info-article" style="max-width:620px;margin:0 auto;text-align:center"><h1>Contact Us</h1><p>Have a question about an order, shipping, or a model? Reach out to us using the details below or send us a message directly.</p><p><strong>Brand Name:</strong> Pit Stop<br><strong>Email:</strong> <a href="mailto:pitstop.contacts@gmail.com">pitstop.contacts@gmail.com</a><br><strong>Contact Number:</strong> <a href="tel:+919148485944">+91 91484 85944</a><br><strong>Business Address:</strong> 4 178/2, Nekraje House, Jalsoor, Sullia, Dakshina Kannada, Karnataka - 574239, India<br><strong>Support Hours:</strong> Monday to Saturday, 10:00 AM – 6:00 PM IST</p><div id="iqf-box" style="margin:28px auto 0;max-width:460px;text-align:left"></div></div>`;
         form('iqf', inp('name', 'Name', 'text', user ? user.name : '', 'required') + inp('email', 'Email', 'email', user ? user.email : '', 'required') + inp('message', 'Message', 'text', '', 'required'), 'Send message', async d => { await api('/inquiries', 'POST', d); document.getElementById('err').textContent = 'Message sent! We will get back to you soon.'; });
+        const iqf = document.getElementById('iqf'); if (iqf) { document.getElementById('iqf-box').appendChild(iqf); iqf.style.margin = '0 auto'; const b = iqf.querySelector('.btn'); if (b) b.style.width = '100%'; }
         return;
       }
       app.innerHTML = `<div class="info-article"><h1 style="text-transform:capitalize">${esc(pg)}</h1><p style="font-size:18px;line-height:1.7">Page not found.</p></div>`;
