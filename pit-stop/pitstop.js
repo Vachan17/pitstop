@@ -212,7 +212,7 @@ app.put('/api/products/:id', adm, w(async (q, s) => { if (q.body && 'image' in q
 app.delete('/api/products/:id', adm, w(async (q, s) => { await Product.findByIdAndDelete(q.params.id); s.json({ ok: 1 }); }));
 async function checkCoupon(code, subtotal) {
   if (!code) return null;
-  const c = await Coupon.findOne({ code: String(code).toUpperCase(), active: true });
+  const c = await Coupon.findOne({ code: String(code).trim().toUpperCase(), active: true });
   if (!c) throw bad('Invalid code');
   if (c.expiresAt && c.expiresAt < new Date()) throw bad('Coupon expired');
   if (c.maxUses && c.usedCount >= c.maxUses) throw bad('Coupon usage limit reached');
@@ -335,7 +335,7 @@ app.post('/api/admin/orders/:id/shiprocket', adm, w(async (q, s) => {
   s.json(o);
 }));
 app.patch('/api/admin/returns/:id', adm, w(async (q, s) => { if (!['requested', 'approved', 'rejected', 'refunded'].includes(q.body.status)) throw bad('Bad status'); s.json(await ReturnReq.findByIdAndUpdate(q.params.id, { status: q.body.status }, { new: true })); }));
-app.post('/api/admin/coupons', adm, w(async (q, s) => s.json(await Coupon.create({ code: q.body.code, percent: Math.min(90, +q.body.percent || 10), minOrder: Math.max(0, +q.body.minOrder || 0), ...(q.body.expiresAt ? { expiresAt: new Date(q.body.expiresAt) } : {}), ...(q.body.maxUses ? { maxUses: +q.body.maxUses } : {}) }))));
+app.post('/api/admin/coupons', adm, w(async (q, s) => s.json(await Coupon.create({ code: String(q.body.code || '').trim().toUpperCase(), percent: Math.min(90, +q.body.percent || 10), minOrder: Math.max(0, +q.body.minOrder || 0), ...(q.body.expiresAt ? { expiresAt: new Date(/^\d{4}-\d{2}-\d{2}$/.test(q.body.expiresAt) ? q.body.expiresAt + 'T23:59:59' : q.body.expiresAt) } : {}), ...(q.body.maxUses ? { maxUses: +q.body.maxUses } : {}) }))));
 app.delete('/api/admin/coupons/:id', adm, w(async (q, s) => { await Coupon.findByIdAndDelete(q.params.id); s.json({ ok: 1 }); }));
 
 const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth;overflow-x:clip}body{margin:0;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#111;background:#fff}a{color:inherit}button,a,input,select{touch-action:manipulation}
@@ -1183,14 +1183,15 @@ function client() {
       document.getElementById('ck-cpbtn').onclick = async () => {
         const cmsg = document.getElementById('ck-cmsg'), inpEl = document.getElementById('ck-cp');
         const c = inpEl.value.trim().toUpperCase();
-        if (!c) { code = ''; disc = 0; cmsg.textContent = ''; }
+        if (!c) { cp = null; code = ''; delete localStorage.code; cmsg.textContent = ''; }
         else {
           try {
-            const r = await api('/coupons/check', 'POST', { code: c, subtotal: t.sub });
-            code = r.code; disc = r.discount;
-            cmsg.style.color = '#14532d'; cmsg.textContent = 'Applied ' + r.code + ' (−' + inr(r.discount) + ')';
+            cp = await api('/coupon', 'POST', { code: c, subtotal: t.sub });
+            code = cp.code; localStorage.code = code;
+            const dAmt = Math.round(t.sub * cp.percent / 100);
+            cmsg.style.color = '#14532d'; cmsg.textContent = 'Applied ' + cp.code + ' (' + cp.percent + '% off · −' + inr(dAmt) + ')';
           } catch (x) {
-            code = ''; disc = 0; cmsg.style.color = 'var(--red)'; cmsg.textContent = x.message;
+            cp = null; code = ''; delete localStorage.code; cmsg.style.color = 'var(--red)'; cmsg.textContent = x.message;
           }
         }
         const nt = totals(); net = nt.sub - nt.d;
