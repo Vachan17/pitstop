@@ -24,7 +24,7 @@ function connectDb() {
       const hasOldSeed = await Product.exists({ $or: [{ image: /^\/img\// }, { name: 'Lamborghini Aventador SVJ' }] });
       if (!(await Product.countDocuments()) || hasOldSeed) {
         if (hasOldSeed) await Product.deleteMany({ $or: [{ image: /^\/img\// }, { name: 'Lamborghini Aventador SVJ' }] });
-        const P = (name, brand, category, scale, price, originalPrice, stock, color, limited, image) => ({ name, brand, category, scale, price, originalPrice, stock, color, limited: !!limited, image, description: name + ' by ' + brand + ': detailed die-cast replica with rubber tyres.' });
+        const P = (name, brand, category, scale, price, originalPrice, stock, color, limited, image) => ({ name, brand, category, scale, price, originalPrice, stock, color, limited: !!limited, image, description: name + ' by ' + brand + ': detailed 1:64 die-cast replica with display base.' });
         const C = (name, brand, category, scale, price, originalPrice, stock, color, limited, file) => P(name, brand, category, scale, price, originalPrice, stock, color, limited, '/car-catalogue/' + encodeURIComponent(file));
         await Product.insertMany([
           C('Toyota Sprinter Trueno (AE86) TRD', 'Pit Stop Diecast', 'JDM Legends', '1:64', 649, 999, 15, '#e65100', 0, 'file_0000000026d89211b1967fbe6a934ec3.png'),
@@ -43,7 +43,11 @@ function connectDb() {
         ]);
         await Coupon.updateOne({ code: 'PITSTOP10' }, { percent: 10, active: true }, { upsert: true });
       } else if (await Product.countDocuments() === 12 && !(await Product.exists({ image: /file_00000000e08c91fa9b1815b59d3a0db4\.png/ }))) {
-        await Product.create({ name: 'Toyota Sprinter Trueno (AE86) H2 Concept', brand: 'Pit Stop Diecast', category: 'JDM Legends', scale: '1:64', price: 649, originalPrice: 999, stock: 15, color: '#ffffff', limited: false, image: '/car-catalogue/file_00000000e08c91fa9b1815b59d3a0db4.png', description: 'Toyota Sprinter Trueno (AE86) H2 Concept by Pit Stop Diecast: detailed die-cast replica with rubber tyres.' });
+        await Product.create({ name: 'Toyota Sprinter Trueno (AE86) H2 Concept', brand: 'Pit Stop Diecast', category: 'JDM Legends', scale: '1:64', price: 649, originalPrice: 999, stock: 15, color: '#ffffff', limited: false, image: '/car-catalogue/file_00000000e08c91fa9b1815b59d3a0db4.png', description: 'Toyota Sprinter Trueno (AE86) H2 Concept by Pit Stop Diecast: detailed 1:64 die-cast replica with display base.' });
+      }
+      if (await Product.exists({ description: /rubber tyres/i })) {
+        const rps = await Product.find({ description: /rubber tyres/i });
+        for (const rp of rps) { rp.description = rp.description.replace(/detailed die-cast replica with rubber tyres\./i, 'detailed 1:64 die-cast replica with display base.'); await rp.save(); }
       }
       if (await Product.exists({ originalPrice: { $in: [1000, 1200, 1500] } })) {
         await Product.updateMany({ originalPrice: { $in: [1000, 1200, 1500] } }, { $set: { originalPrice: 999 } });
@@ -190,9 +194,10 @@ app.get('/api/products/:id/reviews', w(async (q, s) => s.json(await Review.find(
 app.post('/api/products/:id/reviews', auth, w(async (q, s) => {
   const rating = Math.max(1, Math.min(5, Math.round(+q.body.rating || 5))), comment = String(q.body.comment || '').trim().slice(0, 600);
   const [u, bought] = await Promise.all([User.findById(q.u.id), Order.exists({ user: q.u.id, paid: true, 'items.product': q.params.id })]);
+  if (!bought) throw bad('Only verified buyers of this product can leave a rating', 403);
   const existing = await Review.findOne({ product: q.params.id, user: q.u.id });
-  if (existing) { existing.rating = rating; if (comment) existing.comment = comment; existing.verified = existing.verified || !!bought; await existing.save(); return s.json(existing); }
-  s.json(await Review.create({ product: q.params.id, user: q.u.id, name: u ? u.name : 'Collector', rating, comment, verified: !!bought }));
+  if (existing) { existing.rating = rating; if (comment) existing.comment = comment; existing.verified = true; await existing.save(); return s.json(existing); }
+  s.json(await Review.create({ product: q.params.id, user: q.u.id, name: u ? u.name : 'Collector', rating, comment, verified: true }));
 }));
 const normImg = v => {
   const s = (v || '').trim();
@@ -293,6 +298,7 @@ app.get('/api/orders/:id', auth, w(async (q, s) => {
 }));
 app.post('/api/returns', auth, w(async (q, s) => {
   const o = await Order.findOne({ _id: q.body.orderId, user: q.u.id, paid: true }); if (!o) throw bad('Order not found', 404);
+  if (o.deliveredAt && (Date.now() - new Date(o.deliveredAt).getTime()) > 24 * 3600 * 1000) throw bad('Return window closed (within 24 hours of delivery)');
   const reason = String(q.body.reason || '').trim(); if (!reason) throw bad('Reason required');
   s.json(await ReturnReq.create({ order: o._id, user: q.u.id, reason, details: String(q.body.details || '').slice(0, 600) }));
 }));
@@ -1135,16 +1141,17 @@ function client() {
       document.getElementById('sf').onsubmit = e => { e.preventDefault(); location.hash = '#/shop?q=' + encodeURIComponent(e.target.q.value); };
     },
     p: async id => {
-      const [p, revs] = await Promise.all([api('/products/' + id), api('/products/' + id + '/reviews')]);
+      const [p, revs, myOrders] = await Promise.all([api('/products/' + id), api('/products/' + id + '/reviews'), user ? api('/orders/mine').catch(() => []) : Promise.resolve([])]);
       A.cache[id] = p;
       const w = user && user.wishlist.map(String).includes(id);
+      const bought = !!user && myOrders.some(o => (o.items || []).some(i => String(i.product) === String(id)));
       const avg = revs.length ? (revs.reduce((a, r) => a + r.rating, 0) / revs.length).toFixed(1) : null;
       const specs = [p.sku && 'SKU ' + p.sku, p.material, p.ageRating && 'Age ' + p.ageRating].filter(Boolean).join(' · ');
       const myRev = user && revs.find(r => String(r.user) === String(user.id));
       const myStars = myRev ? myRev.rating : 0;
-      app.innerHTML = `<section class="bokeh-wrap full" id="bokeh-prod"><canvas class="bokeh-canvas" id="bokeh-pc"></canvas><div class="bokeh-grid"></div><div class="bokeh-vig"></div><div class="bokeh-inner"><p style="margin:0 0 20px"><a href="#/shop" onclick="if(history.length>1){history.back();return false}" aria-label="Back" title="Back" style="display:inline-block;color:#111;text-decoration:none;font-size:32px;line-height:1;padding:2px 0">&#8592;</a></p><div class="pd"><div class="img" style="aspect-ratio:1">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span style="color:' + esc(p.color || '#999') + '">●</span>'}</div><div><p class="muted">${esc(p.category)}${p.limited ? ' · <span class="tag">Limited edition</span>' : ''}</p><h1 style="font-size:44px">${esc(p.name)}</h1><p>${esc(p.brand)} · Scale ${esc(p.scale)}${avg ? ` · ★ ${avg} (${revs.length})` : ''}</p>${specs ? `<p class="muted">${esc(specs)}</p>` : ''}<h2 style="margin:0 0 6px">${p.originalPrice > p.price ? `<s class="muted" style="font-weight:400;font-size:.7em;margin-right:8px">${inr(p.originalPrice)}</s>` : ''}${inr(p.price)}</h2><p class="muted">${stock(p)}</p><p>${esc(p.description)}</p><div class="row" style="border:0;padding:0"><input class="q" id="qt" type="number" min="1" max="10" value="1"><button class="btn" ${p.stock < 1 ? 'disabled' : ''} onclick="A.add('${id}',+qt.value);location.hash='#/cart'">Add to cart</button><button class="btn o" onclick="A.wish('${id}')">${w ? '♥ Saved' : '♡ Wishlist'}</button><button class="btn o" type="button" onclick="A.share(this)">Share</button></div><p class="muted">Free shipping over ₹2,999, otherwise live Shiprocket rate at checkout. 7-day returns on unopened boxes.</p></div></div><h2>Rating ${avg ? `· ★ ${avg} (${revs.length})` : ''}</h2><div id="rv-box"></div></div></section>`;
+      app.innerHTML = `<section class="bokeh-wrap full" id="bokeh-prod"><canvas class="bokeh-canvas" id="bokeh-pc"></canvas><div class="bokeh-grid"></div><div class="bokeh-vig"></div><div class="bokeh-inner"><p style="margin:0 0 20px"><a href="#/shop" onclick="if(history.length>1){history.back();return false}" aria-label="Back" title="Back" style="display:inline-block;color:#111;text-decoration:none;font-size:32px;line-height:1;padding:2px 0">&#8592;</a></p><div class="pd"><div class="img" style="aspect-ratio:1">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span style="color:' + esc(p.color || '#999') + '">●</span>'}</div><div><p class="muted">${esc(p.category)}${p.limited ? ' · <span class="tag">Limited edition</span>' : ''}</p><h1 style="font-size:44px">${esc(p.name)}</h1><p>${esc(p.brand)} · Scale ${esc(p.scale)}${avg ? ` · ★ ${avg} (${revs.length})` : ''}</p>${specs ? `<p class="muted">${esc(specs)}</p>` : ''}<h2 style="margin:0 0 6px">${p.originalPrice > p.price ? `<s class="muted" style="font-weight:400;font-size:.7em;margin-right:8px">${inr(p.originalPrice)}</s>` : ''}${inr(p.price)}</h2><p class="muted">${stock(p)}</p><p>${esc(p.description)}</p><div class="row" style="border:0;padding:0"><input class="q" id="qt" type="number" min="1" max="10" value="1"><button class="btn" ${p.stock < 1 ? 'disabled' : ''} onclick="A.add('${id}',+qt.value);location.hash='#/cart'">Add to cart</button><button class="btn o" onclick="A.wish('${id}')">${w ? '♥ Saved' : '♡ Wishlist'}</button><button class="btn o" type="button" onclick="A.share(this)">Share</button></div><p class="muted">Free shipping over ₹2,999, otherwise live Shiprocket rate at checkout. 24-hour returns on unopened boxes.</p></div></div><h2>Rating ${avg ? `· ★ ${avg} (${revs.length})` : ''}</h2><div id="rv-box"></div></div></section>`;
       bokeh('bokeh-prod', 'bokeh-pc', true);
-      if (user) {
+      if (user && bought) {
         const box = document.getElementById('rv-box');
         box.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" id="rv-stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="Rate ${n} star${n > 1 ? 's' : ''}" style="border:0;background:none;cursor:pointer;font-size:32px;line-height:1;padding:2px 4px;color:${n <= myStars ? '#e10600' : '#ccc'};transition:transform .12s,color .12s">★</button>`).join('')}<span id="rv-msg" class="muted" style="margin-left:8px;font-size:13px">${myStars ? 'Your rating: ' + myStars + ' ★' : 'Tap a star to rate'}</span></div>`;
         const btns = [...box.querySelectorAll('[data-star]')];
@@ -1159,18 +1166,39 @@ function client() {
             catch (x) { document.getElementById('rv-msg').textContent = x.message; }
           };
         });
+      } else if (user) {
+        document.getElementById('rv-box').innerHTML = `<p class="muted" style="margin:0">Only customers who have purchased this model can leave a rating.</p>`;
       } else {
-        document.getElementById('rv-box').innerHTML = `<p class="muted" style="margin:0"><a href="#/login" style="color:#111;text-decoration:underline">Sign in</a> to rate this car.</p>`;
+        document.getElementById('rv-box').innerHTML = `<p class="muted" style="margin:0"><a href="#/login" style="color:#111;text-decoration:underline">Sign in</a> after purchasing to rate this car.</p>`;
       }
     },
     cart: async () => { A.accSec = 'cart'; return user ? views.account() : (location.hash = '#/login'); },
     checkout: async () => {
       if (!user) return (location.hash = '#/login');
       if (!cart.length) return (location.hash = '#/cart');
-      const a = user.address || {}, t = totals(), net = t.sub - t.d;
-      let dm = 'delivery', shipFee = net >= 2999 ? 0 : null, shipNote = net >= 2999 ? 'Free shipping' : 'Enter 6-digit PIN for live Shiprocket rate';
-      app.innerHTML = `<div class="acc-page"><div style="max-width:560px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px"><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--ink)">Checkout</h1><a href="#/cart" aria-label="Back to cart" title="Back to cart" style="display:inline-block;color:#111;text-decoration:none;font-size:32px;line-height:1;padding:2px 0">&#8592;</a></div><div class="acc-card"><h3 style="margin-top:0">Delivery &amp; Payment</h3><form id="ck" style="max-width:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="delivery" checked style="width:auto;margin-top:3px"><span><b>Shiprocket</b><small style="display:block;color:var(--mut);font-size:12px">By PIN code · Free ≥ ₹2,999</small></span></label><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="pickup" style="width:auto;margin-top:3px"><span><b>Self Pickup</b><small style="display:block;color:var(--mut);font-size:12px">Local handover · Free (₹0)</small></span></label></div><div id="ck-pickup" style="display:none;margin-bottom:12px"><label class="f">Pickup location<select class="t" name="pickupLocation" id="ck-ploc"><option value="Udupi">Udupi — 100% Available</option><option value="Mangalore">Mangalore — Contact us for availability</option><option value="Vittla">Vittla — Contact us for availability</option></select></label><div id="ck-pinfo" style="font-size:12.5px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#e6f6ee;color:#14532d"></div></div><label class="f">Full name<input class="t" name="name" type="text" value="${esc(a.name || user.name || '')}" required></label><label class="f">Mobile (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" required pattern="[6-9][0-9]{9}"></label><div id="ck-addr"><label class="f">Address<input class="t" name="line1" type="text" value="${esc(a.line1 || '')}" required></label><div class="acc-grid acc-g2"><label class="f">City<input class="t" name="city" type="text" value="${esc(a.city || '')}" required></label><label class="f">State<input class="t" name="state" type="text" value="${esc(a.state || '')}" required></label></div><label class="f">PIN code<input class="t" name="pincode" id="ck-pin" type="text" value="${esc(a.pincode || '')}" required pattern="[1-9][0-9]{5}" maxlength="6"></label></div><div style="margin:14px 0"><div class="acc-sum"><span>Subtotal (${cart.reduce((s, c) => s + c.qty, 0)})</span><span>${inr(t.sub)}</span></div>${t.d ? `<div class="acc-sum"><span>Discount</span><span>&minus;${inr(t.d)}</span></div>` : ''}<div class="acc-sum"><span>Shipping</span><span id="ck-ship">${shipFee === 0 ? 'Free' : 'Enter PIN'}</span></div><div class="acc-sum t"><span>Total</span><span id="ck-tot">${inr(net + (shipFee || 0))}</span></div></div><p id="ck-note" style="font-size:12px;color:var(--mut);margin:0 0 14px">${shipNote} &middot; Pay securely via Razorpay</p><button class="acc-btn red" id="ck-paybtn" type="submit" style="width:100%;height:44px">Pay securely ${inr(net + (shipFee || 0))}</button><div id="err" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center"></div></form></div></div></div>`;
+      const a = user.address || {}, t = totals();
+      let net = t.sub - t.d, dm = 'delivery', shipFee = net >= 2999 ? 0 : null, shipNote = net >= 2999 ? 'Free shipping' : 'Enter 6-digit PIN for live Shiprocket rate';
+      app.innerHTML = `<div class="acc-page"><div style="max-width:560px;margin:0 auto;padding:24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px"><h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--ink)">Checkout</h1><a href="#/cart" aria-label="Back to cart" title="Back to cart" style="display:inline-block;color:#111;text-decoration:none;font-size:32px;line-height:1;padding:2px 0">&#8592;</a></div><div class="acc-card"><h3 style="margin-top:0">Delivery &amp; Payment</h3><form id="ck" style="max-width:none"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="delivery" checked style="width:auto;margin-top:3px"><span><b>Shiprocket</b><small style="display:block;color:var(--mut);font-size:12px">By PIN code · Free ≥ ₹2,999</small></span></label><label style="display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="radio" name="deliveryMethod" value="pickup" style="width:auto;margin-top:3px"><span><b>Self Pickup</b><small style="display:block;color:var(--mut);font-size:12px">Local handover · Free (₹0)</small></span></label></div><div id="ck-pickup" style="display:none;margin-bottom:12px"><label class="f">Pickup location<select class="t" name="pickupLocation" id="ck-ploc"><option value="Udupi">Udupi — 100% Available</option><option value="Mangalore">Mangalore — Contact us for availability</option><option value="Vittla">Vittla — Contact us for availability</option></select></label><div id="ck-pinfo" style="font-size:12.5px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#e6f6ee;color:#14532d"></div></div><label class="f">Full name<input class="t" name="name" type="text" value="${esc(a.name || user.name || '')}" required></label><label class="f">Mobile (10 digits)<input class="t" name="phone" type="tel" value="${esc(a.phone || '')}" required pattern="[6-9][0-9]{9}"></label><div id="ck-addr"><label class="f">Address<input class="t" name="line1" type="text" value="${esc(a.line1 || '')}" required></label><div class="acc-grid acc-g2"><label class="f">City<input class="t" name="city" type="text" value="${esc(a.city || '')}" required></label><label class="f">State<input class="t" name="state" type="text" value="${esc(a.state || '')}" required></label></div><label class="f">PIN code<input class="t" name="pincode" id="ck-pin" type="text" value="${esc(a.pincode || '')}" required pattern="[1-9][0-9]{5}" maxlength="6"></label></div><div style="display:flex;gap:8px;margin:14px 0 6px"><input class="t" id="ck-cp" type="text" placeholder="Coupon code (e.g. PITSTOP10)" value="${esc(code)}" style="flex:1;text-transform:uppercase"><button class="acc-btn sm" type="button" id="ck-cpbtn">Apply</button></div><div id="ck-cmsg" style="font-size:12px;margin-bottom:8px;color:#14532d">${code ? 'Applied ' + esc(code) + ' (&minus;' + inr(t.d) + ')' : ''}</div><div style="margin:14px 0"><div class="acc-sum"><span>Subtotal (${cart.reduce((s, c) => s + c.qty, 0)})</span><span>${inr(t.sub)}</span></div><div class="acc-sum" id="ck-disc-row" ${t.d ? '' : 'style="display:none"'}><span>Discount</span><span id="ck-disc">&minus;${inr(t.d)}</span></div><div class="acc-sum"><span>Shipping</span><span id="ck-ship">${shipFee === 0 ? 'Free' : 'Enter PIN'}</span></div><div class="acc-sum t"><span>Total</span><span id="ck-tot">${inr(net + (shipFee || 0))}</span></div></div><p id="ck-note" style="font-size:12px;color:var(--mut);margin:0 0 14px">${shipNote} &middot; Pay securely via Razorpay</p><button class="acc-btn red" id="ck-paybtn" type="submit" style="width:100%;height:44px">Pay securely ${inr(net + (shipFee || 0))}</button><div id="err" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center"></div></form></div></div></div>`;
       const ckForm = document.getElementById('ck'), pinEl = document.getElementById('ck-pin'), addrBox = document.getElementById('ck-addr'), pickBox = document.getElementById('ck-pickup'), pLoc = document.getElementById('ck-ploc'), pInfo = document.getElementById('ck-pinfo');
+      document.getElementById('ck-cpbtn').onclick = async () => {
+        const cmsg = document.getElementById('ck-cmsg'), inpEl = document.getElementById('ck-cp');
+        const c = inpEl.value.trim().toUpperCase();
+        if (!c) { code = ''; disc = 0; cmsg.textContent = ''; }
+        else {
+          try {
+            const r = await api('/coupons/check', 'POST', { code: c, subtotal: t.sub });
+            code = r.code; disc = r.discount;
+            cmsg.style.color = '#14532d'; cmsg.textContent = 'Applied ' + r.code + ' (−' + inr(r.discount) + ')';
+          } catch (x) {
+            code = ''; disc = 0; cmsg.style.color = 'var(--red)'; cmsg.textContent = x.message;
+          }
+        }
+        const nt = totals(); net = nt.sub - nt.d;
+        const dr = document.getElementById('ck-disc-row');
+        if (nt.d) { dr.style.display = ''; document.getElementById('ck-disc').innerHTML = '&minus;' + inr(nt.d); }
+        else dr.style.display = 'none';
+        fetchRate();
+      };
       const syncPickup = () => {
         const loc = pLoc.value;
         if (loc === 'Udupi') {
@@ -1773,7 +1801,7 @@ function client() {
 <p><strong>Do you sell original branded miniature cars?</strong><br>We aim to source products from genuine manufacturers and authorized or reliable suppliers. Brand and manufacturer details are provided wherever available.</p>
 <h2>02. Products &amp; Collections</h2>
 <p><strong>What does 1:18, 1:24, 1:43, or 1:64 scale mean?</strong><br>Scale represents the size of a miniature model compared with its real-life vehicle. For example, a 1:64 model is approximately 64 times smaller than the actual car.</p>
-<p><strong>Are all models made of metal?</strong><br>Not necessarily. Materials vary by manufacturer and model. Products may include die-cast metal, plastic components, rubber tyres, and other materials. Please refer to individual product descriptions.</p>
+<p><strong>Are all models made of metal?</strong><br>Not necessarily. Materials vary by manufacturer and model. Products may include die-cast metal, plastic components, and other materials. Please refer to individual product descriptions.</p>
 <p><strong>Do the miniature cars have opening doors, bonnets, or working features?</strong><br>Features vary depending on the model. Some models include opening doors, detailed interiors, steering, or other interactive features. Available features are mentioned in the product specifications.</p>
 <p><strong>Will the product look exactly like the website images?</strong><br>We make reasonable efforts to display accurate product images. Slight variations in colour, packaging, or minor details may occur due to lighting, display settings, or manufacturer production variations.</p>
 <p><strong>Will limited-edition models be restocked?</strong><br>Restocking depends on manufacturer and supplier availability. Limited-edition products may not be available again once sold out.</p>
@@ -1881,7 +1909,7 @@ function client() {
 <p>We will assist customers in following up on shipment-related concerns.</p>
 <h2>12. Cancellations &amp; Refunds</h2>
 <p>Orders may be eligible for cancellation depending on their processing and dispatch status.</p>
-<p>Once an order has been dispatched, cancellation may no longer be possible through the standard cancellation process. Customers may instead need to follow the applicable return procedure.</p>
+<p>Once an order has been dispatched, cancellation may no longer be possible through the standard cancellation process. Customers may instead request a return within 24 hours of delivery on unopened boxes.</p>
 <p>Refunds for eligible cancellations, returns, and delivery-related issues will be processed in accordance with our Return &amp; Refund Policy and applicable laws.</p>
 <p>Any applicable shipping fee treatment will be communicated in accordance with the relevant policy and legal requirements.</p>
 <h2>13. Contact Us</h2>
