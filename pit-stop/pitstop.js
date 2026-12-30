@@ -704,6 +704,7 @@ function client() {
   let user = null, cart = JSON.parse(localStorage.cart || '[]'), code = localStorage.code || '', cp = null, carGltfP = null;
   const loadCarGltf = () => carGltfP || (carGltfP = new Promise((ok, no) => new THREE.GLTFLoader().load('/img/bmw_g82_m4_with_adro_kit_2022__www.vecarz.com/scene.gltf', ok, undefined, err => { carGltfP = null; no(err); })));
   const isLowEnd = () => (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+  const isMob = () => window.innerWidth < 900 || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
   const api = async (p, m = 'GET', b) => { const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.tok || '') }, body: b && JSON.stringify(b) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
   const save = () => { localStorage.cart = JSON.stringify(cart); const cc = document.getElementById('cc'); if (cc) { const n = cart.reduce((a, c) => a + c.qty, 0); cc.textContent = n; cc.style.display = n ? 'grid' : 'none'; } };
   const stock = p => p.stock < 1 ? 'Sold out' : p.stock < 5 ? 'Only ' + p.stock + ' left' : 'In stock';
@@ -968,30 +969,32 @@ function client() {
           }, { once: true, passive: true });
         } else if ('DeviceOrientationEvent' in window) onOrient();
         if (window.THREE && THREE.GLTFLoader) {
-          const low = isLowEnd();
+          const low = isLowEnd(), mobH = isMob();
+          let hResume = () => {};
           const initHang3d = () => {
             if (hInit) return; hInit = true;
             try {
-              hRend = new THREE.WebGLRenderer({ canvas: hc, antialias: true, alpha: true, powerPreference: 'high-performance' });
-              hRend.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 2));
+              hRend = new THREE.WebGLRenderer({ canvas: hc, antialias: mobH ? !low : true, alpha: true, powerPreference: 'high-performance' });
+              hRend.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobH ? (low ? 1 : 1.35) : 2));
             hRend.setClearColor(0x000000, 0);
             hRend.outputEncoding = THREE.sRGBEncoding;
             hRend.toneMapping = THREE.ACESFilmicToneMapping;
             hRend.toneMappingExposure = 0.95;
             hScene = new THREE.Scene(); hCam = new THREE.PerspectiveCamera(36, 1.5, 0.1, 100);
-            const envC = document.createElement('canvas'); envC.width = 512; envC.height = 256;
-            const eg = envC.getContext('2d'), egr = eg.createLinearGradient(0, 0, 0, 256);
+            const envW = mobH ? 256 : 512, envH = mobH ? 128 : 256, es = envW / 512;
+            const envC = document.createElement('canvas'); envC.width = envW; envC.height = envH;
+            const eg = envC.getContext('2d'), egr = eg.createLinearGradient(0, 0, 0, envH);
             egr.addColorStop(0.0, '#101216'); egr.addColorStop(0.18, '#ffffff'); egr.addColorStop(0.28, '#22242c');
             egr.addColorStop(0.46, '#d8dde6'); egr.addColorStop(0.50, '#09090b'); egr.addColorStop(1.0, '#050507');
-            eg.fillStyle = egr; eg.fillRect(0, 0, 512, 256);
+            eg.fillStyle = egr; eg.fillRect(0, 0, envW, envH);
             eg.save();
-            eg.filter = 'blur(7px)';
+            eg.filter = `blur(${Math.round(7 * es)}px)`;
             eg.fillStyle = 'rgba(255,255,255,0.88)';
-            eg.font = 'italic 900 74px Archivo, sans-serif';
+            eg.font = `italic 900 ${Math.round(74 * es)}px Archivo, sans-serif`;
             eg.textAlign = 'center'; eg.textBaseline = 'middle';
-            eg.fillText('PITSTOP', 135, 92); eg.fillText('PITSTOP', 385, 92);
+            eg.fillText('PITSTOP', 135 * es, 92 * es); eg.fillText('PITSTOP', 385 * es, 92 * es);
             eg.restore();
-            eg.fillStyle = '#ffffff'; eg.fillRect(40, 24, 140, 22); eg.fillRect(280, 18, 170, 26);
+            eg.fillStyle = '#ffffff'; eg.fillRect(40 * es, 24 * es, 140 * es, 22 * es); eg.fillRect(280 * es, 18 * es, 170 * es, 26 * es);
             const envTex = new THREE.CanvasTexture(envC);
             envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.encoding = THREE.sRGBEncoding;
             const pmrem = new THREE.PMREMGenerator(hRend), envRT = pmrem.fromEquirectangular(envTex);
@@ -1001,7 +1004,7 @@ function client() {
             const l1 = new THREE.DirectionalLight(0xffffff, 0.75); l1.position.set(5, 8, 6); hScene.add(l1);
             const l2 = new THREE.DirectionalLight(0xdde8ff, 0.65); l2.position.set(-6, 4, -5); hScene.add(l2);
             const l3 = new THREE.DirectionalLight(0xffffff, 0.85); l3.position.set(0, 3, -8); hScene.add(l3);
-            hRing = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.26, 128, 1, true));
+            hRing = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.26, mobH ? 64 : 128, 1, true));
             hRing._l2 = l2; hRing._l3 = l3;
             hRing.visible = false;
             const ringTilt = new THREE.Group(); ringTilt.position.set(0, -0.02, 0); ringTilt.rotation.set(0.20, 0, 0.16);
@@ -1013,7 +1016,7 @@ function client() {
               x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
               x.font = `800 ${Math.round(c.height * 0.85)}px 'Barlow Condensed', sans-serif`;
               for (let i = 0; i < 8; i++) { x.fillText('PITSTOP', step * i + step / 2, c.height / 2); x.fillText('•', step * i, c.height / 2); }
-              const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+              const t = new THREE.CanvasTexture(c); t.anisotropy = mobH ? Math.min(4, hRend.capabilities.getMaxAnisotropy()) : 8;
               hRingMat = new THREE.MeshBasicMaterial({ map: t, color: 0x141112, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05 });
               hRing.material = hRingMat; hRing.visible = true; needH = true;
             };
@@ -1093,10 +1096,22 @@ function client() {
           }, { rootMargin: '350px' }) : null;
           if (hLazy) hLazy.observe(st); else initHang3d();
         }
-        const syncToneEl = document.querySelector('.ab-hero-svg .r');
-        let lastToneH = 0;
-        (function f(now) {
-          if (!document.getElementById('hang-stage')) { if (io) io.disconnect(); if (hRend) hRend.dispose(); return; }
+        const syncToneEl = document.querySelector('.ab-hero-svg .r'), mobHang = isMob();
+        let lastToneH = 0, hRaf = 0;
+        const disposeHang = () => {
+          if (io) io.disconnect();
+          if (hScene) {
+            hScene.traverse(o => {
+              if (o.geometry) o.geometry.dispose();
+              if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }
+            });
+            if (hScene.environment && hScene.environment.dispose) hScene.environment.dispose();
+          }
+          if (hRend) hRend.dispose();
+        };
+        function f(now) {
+          hRaf = 0;
+          if (!document.getElementById('hang-stage')) { disposeHang(); return; }
           if (vis && !document.hidden) {
             if (hRing && hRingMat) {
               hRing.rotation.y = (now / 1000) * 0.35;
@@ -1114,24 +1129,30 @@ function client() {
                 hPivot.rotation.x = (cx / 12) * 0.12 + (ax / 3.5) * 0.05;
                 hPivot.rotation.z = -(az / 5) * 0.07;
                 hPivot.updateMatrixWorld(true);
-                if (hRopes.length) {
-                  const hookPos = new THREE.Vector3(0, 3.6, 0), upVec = new THREE.Vector3(0, 1, 0), tmpW = new THREE.Vector3(), tmpDir = new THREE.Vector3(), tmpMid = new THREE.Vector3();
+                if (hRopes.length && hScene) {
                   for (const { anchor, rope } of hRopes) {
-                    anchor.getWorldPosition(tmpW);
-                    tmpDir.subVectors(hookPos, tmpW);
-                    const len = tmpDir.length();
-                    tmpMid.addVectors(tmpW, hookPos).multiplyScalar(0.5);
-                    rope.position.copy(tmpMid);
+                    const p0 = anchor.getWorldPosition(rope._w || (rope._w = new THREE.Vector3()));
+                    const d0 = (rope._d || (rope._d = new THREE.Vector3())).set(0, 3.6, 0).sub(p0);
+                    const len = d0.length();
+                    rope.position.copy(p0).addScaledVector(d0, 0.5);
                     rope.scale.set(1, len, 1);
-                    rope.quaternion.setFromUnitVectors(upVec, tmpDir.normalize());
+                    rope.quaternion.setFromUnitVectors(rope._u || (rope._u = new THREE.Vector3(0, 1, 0)), d0.normalize());
                   }
                 }
                 hRend.render(hScene, hCam);
               }
             }
-          }
-          requestAnimationFrame(f);
-        })(performance.now());
+          } else if (mobHang) return;
+          hRaf = requestAnimationFrame(f);
+        }
+        const wakeHang = () => { if (mobHang && !hRaf && vis && !document.hidden && document.getElementById('hang-stage')) hRaf = requestAnimationFrame(f); };
+        if (mobHang) {
+          if (io) io.disconnect();
+          const ioM = window.IntersectionObserver ? new IntersectionObserver(es => { vis = es[0].isIntersecting; wakeHang(); }, { rootMargin: '120px' }) : null;
+          if (ioM) ioM.observe(st);
+          document.addEventListener('visibilitychange', wakeHang);
+        }
+        hRaf = requestAnimationFrame(f);
       }
     },
     shop: async (cat, q, rare) => {
@@ -1997,30 +2018,32 @@ function client() {
     if (!window.THREE || !THREE.GLTFLoader || !el) return ready();
     const fb = setTimeout(ready, 4000);
     try {
-      const low = isLowEnd();
-      const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 2));
+      const low = isLowEnd(), mobInit = isMob();
+      let baseDpr = Math.min(window.devicePixelRatio || 1, mobInit ? (low ? 1 : 1.35) : 2);
+      const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: mobInit ? !low : true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(baseDpr);
       renderer.setClearColor(0x000000, 0);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.95;
       const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-      const envC = document.createElement('canvas'); envC.width = 512; envC.height = 256;
+      const envW = mobInit ? 256 : 512, envH = mobInit ? 128 : 256, es = envW / 512;
+      const envC = document.createElement('canvas'); envC.width = envW; envC.height = envH;
       const eg = envC.getContext('2d');
-      const egr = eg.createLinearGradient(0, 0, 0, 256);
+      const egr = eg.createLinearGradient(0, 0, 0, envH);
       egr.addColorStop(0.0, '#101216'); egr.addColorStop(0.18, '#ffffff'); egr.addColorStop(0.28, '#22242c');
       egr.addColorStop(0.46, '#d8dde6'); egr.addColorStop(0.50, '#09090b'); egr.addColorStop(1.0, '#050507');
-      eg.fillStyle = egr; eg.fillRect(0, 0, 512, 256);
+      eg.fillStyle = egr; eg.fillRect(0, 0, envW, envH);
       eg.save();
-      eg.filter = 'blur(7px)';
+      eg.filter = `blur(${Math.round(7 * es)}px)`;
       eg.fillStyle = 'rgba(255,255,255,0.88)';
-      eg.font = 'italic 900 74px Archivo, sans-serif';
+      eg.font = `italic 900 ${Math.round(74 * es)}px Archivo, sans-serif`;
       eg.textAlign = 'center'; eg.textBaseline = 'middle';
-      eg.fillText('PITSTOP', 135, 92);
-      eg.fillText('PITSTOP', 385, 92);
+      eg.fillText('PITSTOP', 135 * es, 92 * es);
+      eg.fillText('PITSTOP', 385 * es, 92 * es);
       eg.restore();
       eg.fillStyle = '#ffffff';
-      eg.fillRect(40, 24, 140, 22); eg.fillRect(280, 18, 170, 26);
+      eg.fillRect(40 * es, 24 * es, 140 * es, 22 * es); eg.fillRect(280 * es, 18 * es, 170 * es, 26 * es);
       const envTex = new THREE.CanvasTexture(envC);
       envTex.mapping = THREE.EquirectangularReflectionMapping;
       envTex.encoding = THREE.sRGBEncoding;
@@ -2075,15 +2098,15 @@ function client() {
           m.scale.setScalar(s);
           m.position.set(-ct.x * s, -ct.y * s, -ct.z * s);
           pivot = new THREE.Group(); pivot.add(m);
-          const minY = (b.min.y - ct.y) * s, turntR = Math.max(sz.x, sz.z) * s * 0.62;
+          const minY = (b.min.y - ct.y) * s, turntR = Math.max(sz.x, sz.z) * s * 0.62, tSeg = mobInit ? 40 : 64;
           const turntable = new THREE.Mesh(
-            new THREE.CylinderGeometry(turntR, turntR * 1.03, 0.055, 64),
+            new THREE.CylinderGeometry(turntR, turntR * 1.03, 0.055, tSeg),
             new THREE.MeshPhysicalMaterial({ color: 0x09090c, roughness: 0.16, metalness: 0.45, clearcoat: 1.0, clearcoatRoughness: 0.06, envMap: scene.environment, envMapIntensity: 0.85 })
           );
           turntable.position.set(0, minY - 0.0275, 0);
           pivot.add(turntable);
           const turntRim = new THREE.Mesh(
-            new THREE.TorusGeometry(turntR, 0.008, 12, 64),
+            new THREE.TorusGeometry(turntR, 0.008, 12, tSeg),
             new THREE.MeshStandardMaterial({ color: 0xd8dde6, roughness: 0.2, metalness: 0.85, envMap: scene.environment })
           );
           turntRim.rotation.x = Math.PI / 2;
@@ -2116,13 +2139,38 @@ function client() {
           } else if ('DeviceOrientationEvent' in window) {
             startTilt();
           }
-          let spin = -0.85, prevT = performance.now(), lastToneHero = 0;
-          (function loop(now) {
-            const dt = Math.min(0.05, Math.max(0, (now - prevT) / 1000));
+          let spin = -0.85, prevT = performance.now(), lastToneHero = 0, heroRaf = 0, heroVis = true;
+          let minFrameMs = low ? 32 : 0, fpsSum = 0, fpsN = 0, slowWin = 0, fastWin = 0, curDpr = baseDpr;
+          const isHeroActive = () => sp && sp.style.display !== 'none' && !document.hidden && (mobInit ? heroVis : window.scrollY < sp.offsetHeight);
+          function loop(now) {
+            heroRaf = 0;
+            const dtRaw = (now - prevT) / 1000;
+            const dt = Math.min(0.05, Math.max(0, dtRaw));
             prevT = now;
-            if (sp && sp.style.display !== 'none' && !document.hidden && window.scrollY < sp.offsetHeight) {
+            if (isHeroActive()) {
               if (!reduce && pivot) {
-                if (!low || needDraw || now - lastHero >= 32) {
+                const cap = mobInit ? minFrameMs : (low ? 32 : 0);
+                if (!cap || needDraw || now - lastHero >= cap) {
+                  if (mobInit && dtRaw > 0 && dtRaw < 0.25) {
+                    fpsSum += 1 / dtRaw; fpsN++;
+                    if (fpsN >= 45) {
+                      const avgFps = fpsSum / fpsN; fpsSum = 0; fpsN = 0;
+                      if (avgFps < 28) {
+                        slowWin++; fastWin = 0;
+                        if (slowWin >= 2) {
+                          const nextDpr = Math.max(1, +(baseDpr - 0.25).toFixed(2));
+                          if (nextDpr < curDpr) { curDpr = nextDpr; renderer.setPixelRatio(curDpr); fitCar(); }
+                          minFrameMs = 32;
+                        }
+                      } else if (avgFps > 48 && (curDpr < baseDpr || (!low && minFrameMs > 0))) {
+                        fastWin++; slowWin = 0;
+                        if (fastWin >= 3) {
+                          curDpr = baseDpr; renderer.setPixelRatio(curDpr); fitCar();
+                          minFrameMs = low ? 32 : 0; fastWin = 0;
+                        }
+                      } else { slowWin = 0; fastWin = 0; }
+                    }
+                  }
                   lastHero = now;
                   if (now - lastToneHero >= 100) {
                     lastToneHero = now;
@@ -2143,9 +2191,20 @@ function client() {
                   needDraw = false;
                 }
               } else if (needDraw) { renderer.render(scene, camera); needDraw = false; }
+            } else if (mobInit) { return; }
+            heroRaf = requestAnimationFrame(loop);
+          }
+          const wakeHero = () => {
+            if (mobInit && !heroRaf && isHeroActive()) { prevT = performance.now(); heroRaf = requestAnimationFrame(loop); }
+          };
+          sp._resumeHero = wakeHero;
+          if (mobInit) {
+            if (window.IntersectionObserver) {
+              new IntersectionObserver(es => { heroVis = es[0].isIntersecting; wakeHero(); }, { rootMargin: '80px' }).observe(sp);
             }
-            requestAnimationFrame(loop);
-          })(performance.now());
+            document.addEventListener('visibilitychange', wakeHero);
+          }
+          heroRaf = requestAnimationFrame(loop);
         } catch (err) { console.error('3D setup error:', err); clearTimeout(fb); ready(); }
       }).catch(err => { console.error('3D load error:', err); clearTimeout(fb); ready(); });
     } catch (err) { console.error('WebGL error:', err); clearTimeout(fb); ready(); }
@@ -2189,7 +2248,7 @@ function client() {
     const h = location.hash.slice(1) || '/', [path, qs] = h.split('?'), [, v = '', arg] = path.split('/'), q = new URLSearchParams(qs || '').get('q');
     const sp = document.getElementById('space');
     const showHero = v === '' || v === 'home';
-    if (sp) { sp.style.display = showHero ? 'block' : 'none'; if (!showHero) sp.classList.remove('wait'); else { if (!heroInit) { heroInit = true; initHero(); } window.dispatchEvent(new Event('resize')); } }
+    if (sp) { sp.style.display = showHero ? 'block' : 'none'; if (!showHero) sp.classList.remove('wait'); else { if (!heroInit) { heroInit = true; initHero(); } if (sp._resumeHero) sp._resumeHero(); window.dispatchEvent(new Event('resize')); } }
     try { const sk = skeletonFor(v); if (sk) app.innerHTML = sk; const a = arg && decodeURIComponent(arg); if (v === 'shop') await views.shop(a, q); else if (v === 'rare') await views.shop('Limited Editions'); else if (v === 'info') await views.info(a); else await (views[v === '' ? 'home' : v] || views.home)(a); } catch (e) { app.innerHTML = '<h1>Oops</h1><p class="err">' + esc(e.message) + '</p>'; }
     window.scrollTo(0, 0);
   }
