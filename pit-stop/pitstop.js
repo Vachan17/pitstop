@@ -49,6 +49,10 @@ function connectDb() {
         const rps = await Product.find({ description: /rubber tyres/i });
         for (const rp of rps) { rp.description = rp.description.replace(/detailed die-cast replica with rubber tyres\./i, 'detailed 1:64 die-cast replica with display base.'); await rp.save(); }
       }
+      if (await Product.exists({ name: 'Porsche 911 GT2 RS Gulf Edition', stock: 6 }) && await Product.exists({ name: 'BMW M4 GT3 #1 Motorsport', stock: 12 })) {
+        const stMap = { 'Toyota Sprinter Trueno (AE86) TRD': 1, 'Toyota Sprinter Trueno (AE86) H2 Concept': 2, 'Toyota Sprinter Trueno (AE86) Yellow': 1, '2018 Ford Mustang GT #54': 2, 'BMW M4 GT3 #1 Motorsport': 0, 'BMW M4 GT3 Sport Mode': 2, '2017 Ford GT Gulf Edition': 0, '2018 Ford Mustang GT Gulf': 2, 'BMW X5M Driving Experience': 2, 'Volkswagen Amarok #15': 2, 'Nissan GT-R (R35) 50th Anniversary Gulf': 2, 'Porsche 911 GT2 RS Gulf Edition': 3 };
+        for (const [name, stock] of Object.entries(stMap)) await Product.updateOne({ name }, { stock });
+      }
       if (await Product.exists({ originalPrice: { $in: [1000, 1200, 1500] } })) {
         await Product.updateMany({ originalPrice: { $in: [1000, 1200, 1500] } }, { $set: { originalPrice: 999 } });
       }
